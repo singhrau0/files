@@ -1,0 +1,18 @@
+{
+  "key": "testcase_audit",
+  "code": "TCA",
+  "title": "Test Case Audit",
+  "skeleton": "audit.md",
+  "audits": "test_cases",
+  "produces": "Audit findings workbook, end-to-end traceability verification, and verdict",
+  "slots": {
+    "ROLE":                 ["@shared/role_qa_auditor.md"],
+    "CONTEXT":              ["@subject/context.md", "context_stage.md"],
+    "SOURCE":               ["@subject/source.md", "@artifact/requirement_analysis", "@artifact/test_scenarios"],
+    "ARTIFACT_UNDER_AUDIT": ["@artifact/test_cases"],
+    "TASK":                 ["task.md"],
+    "CHECKLIST":            ["checklist.md"],
+    "CONSTRAINTS":          ["@shared/constraints_audit.md", "@shared/conventions_ids.md", "@subject/constraints_specific.md?"],
+    "OUTPUT_FORMAT":        ["output.md"]
+  }
+}

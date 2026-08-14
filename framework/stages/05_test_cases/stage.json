@@ -1,0 +1,17 @@
+{
+  "key": "test_cases",
+  "code": "TC",
+  "title": "Test Case Generation",
+  "skeleton": "generation.md",
+  "gated_on": "scenario_audit",
+  "produces": "Executable test case workbook and traceability matrix",
+  "slots": {
+    "ROLE":          ["@shared/role_qa_lead.md"],
+    "CONTEXT":       ["@subject/context.md", "context_stage.md"],
+    "SOURCE":        ["@subject/source.md"],
+    "UPSTREAM":      ["@artifact/requirement_analysis", "@artifact/test_scenarios", "@artifact/scenario_audit"],
+    "TASK":          ["task.md"],
+    "CONSTRAINTS":   ["@shared/constraints_grounding.md", "@shared/conventions_ids.md", "constraints.md", "@subject/constraints_specific.md?"],
+    "OUTPUT_FORMAT": ["output.md"]
+  }
+}

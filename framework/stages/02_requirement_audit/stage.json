@@ -1,0 +1,18 @@
+{
+  "key": "requirement_audit",
+  "code": "RAA",
+  "title": "Requirement Analysis Audit",
+  "skeleton": "audit.md",
+  "audits": "requirement_analysis",
+  "produces": "Audit findings workbook and verdict",
+  "slots": {
+    "ROLE":                 ["@shared/role_qa_auditor.md"],
+    "CONTEXT":              ["@subject/context.md", "context_stage.md"],
+    "SOURCE":               ["@subject/source.md"],
+    "ARTIFACT_UNDER_AUDIT": ["@artifact/requirement_analysis"],
+    "TASK":                 ["task.md"],
+    "CHECKLIST":            ["checklist.md"],
+    "CONSTRAINTS":          ["@shared/constraints_audit.md", "@shared/conventions_ids.md", "@subject/constraints_specific.md?"],
+    "OUTPUT_FORMAT":        ["output.md"]
+  }
+}

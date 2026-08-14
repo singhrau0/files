@@ -1,0 +1,18 @@
+{
+  "key": "scenario_audit",
+  "code": "TSA",
+  "title": "Test Scenario Audit",
+  "skeleton": "audit.md",
+  "audits": "test_scenarios",
+  "produces": "Audit findings workbook and verdict",
+  "slots": {
+    "ROLE":                 ["@shared/role_qa_auditor.md"],
+    "CONTEXT":              ["@subject/context.md", "context_stage.md"],
+    "SOURCE":               ["@subject/source.md", "@artifact/requirement_analysis"],
+    "ARTIFACT_UNDER_AUDIT": ["@artifact/test_scenarios"],
+    "TASK":                 ["task.md"],
+    "CHECKLIST":            ["checklist.md"],
+    "CONSTRAINTS":          ["@shared/constraints_audit.md", "@shared/conventions_ids.md", "@subject/constraints_specific.md?"],
+    "OUTPUT_FORMAT":        ["output.md"]
+  }
+}

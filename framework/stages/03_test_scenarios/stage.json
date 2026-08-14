@@ -1,0 +1,17 @@
+{
+  "key": "test_scenarios",
+  "code": "TS",
+  "title": "Test Scenario Derivation",
+  "skeleton": "generation.md",
+  "gated_on": "requirement_audit",
+  "produces": "Test scenario workbook and coverage matrix",
+  "slots": {
+    "ROLE":          ["@shared/role_qa_lead.md"],
+    "CONTEXT":       ["@subject/context.md", "context_stage.md"],
+    "SOURCE":        ["@subject/source.md"],
+    "UPSTREAM":      ["@artifact/requirement_analysis", "@artifact/requirement_audit"],
+    "TASK":          ["task.md"],
+    "CONSTRAINTS":   ["@shared/constraints_grounding.md", "@shared/conventions_ids.md", "constraints.md", "@subject/constraints_specific.md?"],
+    "OUTPUT_FORMAT": ["output.md"]
+  }
+}

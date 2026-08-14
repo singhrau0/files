@@ -1,0 +1,11 @@
+{
+  "_comment": "Stage execution order. Each name is a folder under framework/stages/. Add a folder and list it here to extend the pipeline; run.py needs no changes.",
+  "stages": [
+    "01_requirement_analysis",
+    "02_requirement_audit",
+    "03_test_scenarios",
+    "04_scenario_audit",
+    "05_test_cases",
+    "06_testcase_audit"
+  ]
+}
