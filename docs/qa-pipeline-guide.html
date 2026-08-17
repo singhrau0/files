@@ -1,0 +1,1241 @@
+<title>QA Prompt Pipeline</title>
+<style>
+:root {
+  --ground:#F2F5F6; --surface:#FFFFFF; --surface-2:#E9EEF0;
+  --ink:#101619; --ink-2:#3D4A50; --ink-3:#6B7A81;
+  --rule:#D5DEE1; --rule-strong:#B3C1C6;
+  --accent:#0C5866; --accent-soft:#DCEAED; --accent-on:#FFFFFF;
+  --code-bg:#EAF0F1;
+  --pass:#2E6F4E; --warn:#8F5D0B; --fail:#A63A31; --blocked:#5D6C73;
+  --pass-bg:#DFEDE5; --warn-bg:#F5E9D4; --fail-bg:#F6E1DE; --blocked-bg:#E4E9EB;
+
+  --font-display:"Iowan Old Style","Hoefler Text","Palatino Linotype",Palatino,Georgia,serif;
+  --font-body:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --font-mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+
+  --w:74ch; --pad:clamp(1.1rem,4vw,2.6rem);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --ground:#0C1214; --surface:#131C1F; --surface-2:#1B2528;
+    --ink:#E6ECEE; --ink-2:#AFBEC3; --ink-3:#7F9098;
+    --rule:#253236; --rule-strong:#3B4B50;
+    --accent:#5CBACB; --accent-soft:#16333A; --accent-on:#08171B;
+    --code-bg:#162125;
+    --pass:#79C79C; --warn:#DDA646; --fail:#EA8B81; --blocked:#8A9AA1;
+    --pass-bg:#122A20; --warn-bg:#2C2314; --fail-bg:#2E1A18; --blocked-bg:#1D262A;
+  }
+}
+:root[data-theme="dark"] {
+  --ground:#0C1214; --surface:#131C1F; --surface-2:#1B2528;
+  --ink:#E6ECEE; --ink-2:#AFBEC3; --ink-3:#7F9098;
+  --rule:#253236; --rule-strong:#3B4B50;
+  --accent:#5CBACB; --accent-soft:#16333A; --accent-on:#08171B;
+  --code-bg:#162125;
+  --pass:#79C79C; --warn:#DDA646; --fail:#EA8B81; --blocked:#8A9AA1;
+  --pass-bg:#122A20; --warn-bg:#2C2314; --fail-bg:#2E1A18; --blocked-bg:#1D262A;
+}
+
+* { box-sizing:border-box; }
+html { scroll-behavior:smooth; scroll-padding-top:1.5rem; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior:auto; } * { animation:none !important; transition:none !important; } }
+
+body {
+  margin:0; background:var(--ground); color:var(--ink);
+  font-family:var(--font-body); font-size:16.5px; line-height:1.65;
+  -webkit-font-smoothing:antialiased;
+}
+
+/* ---------- shell ---------- */
+.shell { display:grid; grid-template-columns:minmax(0,1fr); }
+@media (min-width:1080px) {
+  .shell { grid-template-columns:19rem minmax(0,1fr); align-items:start; }
+}
+
+/* ---------- nav ---------- */
+.nav {
+  border-bottom:1px solid var(--rule); background:var(--surface);
+}
+@media (min-width:1080px) {
+  .nav {
+    position:sticky; top:0; max-height:100vh; overflow-y:auto;
+    border-bottom:none; border-right:1px solid var(--rule);
+    padding:2.4rem 1.4rem 3rem 1.6rem; background:var(--ground);
+  }
+}
+.nav-brand {
+  font-family:var(--font-mono); font-size:.66rem; letter-spacing:.16em;
+  text-transform:uppercase; color:var(--accent); margin:0 0 .1rem;
+}
+.nav-title { font-family:var(--font-display); font-size:1.2rem; margin:0 0 1.3rem; line-height:1.2; }
+.nav details { border:0; }
+.nav summary {
+  cursor:pointer; font-family:var(--font-mono); font-size:.72rem;
+  letter-spacing:.14em; text-transform:uppercase; color:var(--ink-2);
+  padding:.9rem var(--pad); list-style:none;
+}
+.nav summary::-webkit-details-marker { display:none; }
+.nav summary::after { content:" ▾"; }
+.nav-inner { padding:0 var(--pad) 1.4rem; }
+@media (min-width:1080px) {
+  .nav summary { display:none; }
+  .nav-inner { padding:0; }
+  .nav details { display:block; }
+}
+.nav ol { list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:.12rem; }
+.nav a {
+  display:grid; grid-template-columns:1.9rem 1fr; gap:.15rem;
+  text-decoration:none; color:var(--ink-2); font-size:.855rem; line-height:1.35;
+  padding:.34rem .5rem .34rem .3rem; border-radius:3px; border-left:2px solid transparent;
+}
+.nav a .n { font-family:var(--font-mono); font-size:.72rem; color:var(--ink-3); font-variant-numeric:tabular-nums; }
+.nav a:hover { color:var(--ink); background:var(--surface-2); }
+.nav a.on { color:var(--accent); border-left-color:var(--accent); background:var(--accent-soft); font-weight:600; }
+.nav a.on .n { color:var(--accent); }
+.nav a:focus-visible, .skip:focus-visible, .doc a:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+
+.skip { position:absolute; left:-9999px; }
+.skip:focus { left:.6rem; top:.6rem; z-index:9; background:var(--accent); color:var(--accent-on); padding:.5rem .8rem; border-radius:3px; }
+
+/* ---------- doc ---------- */
+.doc { padding:0 var(--pad) 6rem; min-width:0; }
+.wrap { max-width:var(--w); margin:0 auto; }
+@media (min-width:1080px) { .doc { padding:3.2rem clamp(1.5rem,5vw,4.5rem) 8rem; } .wrap { margin:0; } }
+
+/* ---------- masthead ---------- */
+.masthead { max-width:var(--w); margin:0 auto; padding:3rem 0 2.2rem; border-bottom:2px solid var(--ink); }
+@media (min-width:1080px) { .masthead { margin:0; padding-top:0; } }
+.eyebrow {
+  font-family:var(--font-mono); font-size:.7rem; letter-spacing:.2em;
+  text-transform:uppercase; color:var(--accent); margin:0 0 .7rem;
+}
+h1 {
+  font-family:var(--font-display); font-weight:600; font-size:clamp(2.1rem,6vw,3.1rem);
+  line-height:1.06; letter-spacing:-.015em; margin:0 0 .85rem; text-wrap:balance;
+}
+.standfirst { font-size:1.08rem; color:var(--ink-2); margin:0; max-width:62ch; text-wrap:pretty; }
+.facts { display:flex; flex-wrap:wrap; gap:.5rem; margin:1.5rem 0 0; padding:0; list-style:none; }
+.facts li {
+  font-family:var(--font-mono); font-size:.72rem; letter-spacing:.03em;
+  border:1px solid var(--rule-strong); color:var(--ink-2);
+  padding:.28rem .6rem; border-radius:2px; background:var(--surface);
+}
+
+/* ---------- sections ---------- */
+section { max-width:var(--w); margin:0 auto; padding-top:3.4rem; }
+@media (min-width:1080px) { section { margin:0; } }
+.sec-head { display:flex; align-items:baseline; gap:.7rem; margin:0 0 1.1rem; }
+.sec-n {
+  font-family:var(--font-mono); font-size:.78rem; color:var(--accent);
+  font-variant-numeric:tabular-nums; padding-top:.28rem; flex:none;
+}
+h2 {
+  font-family:var(--font-display); font-weight:600; font-size:clamp(1.45rem,3.6vw,1.85rem);
+  line-height:1.18; letter-spacing:-.01em; margin:0; text-wrap:balance;
+}
+h3 {
+  font-family:var(--font-body); font-weight:670; font-size:1.02rem; letter-spacing:.005em;
+  margin:2.1rem 0 .6rem; color:var(--ink); text-wrap:balance;
+}
+h4 {
+  font-family:var(--font-mono); font-weight:600; font-size:.76rem; letter-spacing:.13em;
+  text-transform:uppercase; color:var(--ink-3); margin:1.7rem 0 .5rem;
+}
+p { margin:0 0 1rem; text-wrap:pretty; }
+.doc a { color:var(--accent); text-underline-offset:2px; }
+strong { font-weight:670; }
+ul, ol { margin:0 0 1rem; padding-left:1.3rem; }
+li { margin:.3rem 0; }
+li::marker { color:var(--ink-3); }
+hr { border:0; border-top:1px solid var(--rule); margin:2.6rem 0 0; }
+
+/* ---------- code ---------- */
+code {
+  font-family:var(--font-mono); font-size:.855em; background:var(--code-bg);
+  padding:.1em .34em; border-radius:2px; color:var(--ink);
+  word-break:break-word;
+}
+pre {
+  margin:0 0 1.1rem; padding:1rem 1.1rem; background:var(--surface); color:var(--ink-2);
+  border:1px solid var(--rule); border-left:3px solid var(--accent); border-radius:3px;
+  overflow-x:auto; font-size:.79rem; line-height:1.6;
+}
+pre code { background:none; padding:0; font-size:1em; color:inherit; }
+
+/* ---------- tables ---------- */
+.scroll { overflow-x:auto; margin:0 0 1.3rem; border:1px solid var(--rule); border-radius:3px; background:var(--surface); }
+table { border-collapse:collapse; width:100%; font-size:.86rem; }
+th, td { text-align:left; padding:.58rem .75rem; border-bottom:1px solid var(--rule); vertical-align:top; }
+th {
+  font-family:var(--font-mono); font-size:.68rem; letter-spacing:.1em; text-transform:uppercase;
+  color:var(--ink-3); font-weight:600; background:var(--surface-2); white-space:nowrap;
+  border-bottom:1px solid var(--rule-strong);
+}
+tbody tr:last-child td { border-bottom:0; }
+td code { white-space:nowrap; font-size:.82em; }
+td.wrapcode code { white-space:normal; }
+.num { font-variant-numeric:tabular-nums; }
+
+/* ---------- callouts ---------- */
+.note {
+  border:1px solid var(--rule); border-left:3px solid var(--rule-strong);
+  background:var(--surface); border-radius:3px; padding:.95rem 1.1rem; margin:0 0 1.3rem;
+}
+.note p:last-child { margin-bottom:0; }
+.note.rule { border-left-color:var(--fail); }
+.note.key { border-left-color:var(--accent); background:var(--accent-soft); }
+.note-label {
+  font-family:var(--font-mono); font-size:.67rem; letter-spacing:.15em; text-transform:uppercase;
+  color:var(--ink-3); display:block; margin-bottom:.35rem;
+}
+.note.rule .note-label { color:var(--fail); }
+.note.key .note-label { color:var(--accent); }
+
+/* ---------- chips ---------- */
+.chip {
+  font-family:var(--font-mono); font-size:.7rem; letter-spacing:.05em; font-weight:600;
+  padding:.14rem .45rem; border-radius:2px; white-space:nowrap; display:inline-block;
+}
+.chip.pass { background:var(--pass-bg); color:var(--pass); }
+.chip.warn { background:var(--warn-bg); color:var(--warn); }
+.chip.fail { background:var(--fail-bg); color:var(--fail); }
+.chip.blocked { background:var(--blocked-bg); color:var(--blocked); }
+
+/* ---------- pipeline diagram ---------- */
+.pipe { display:flex; flex-direction:column; gap:0; margin:0 0 1.4rem; }
+.pipe-row {
+  display:grid; grid-template-columns:3.3rem 1fr; gap:.9rem; align-items:stretch;
+}
+.pipe-code {
+  font-family:var(--font-mono); font-size:.74rem; font-weight:600; color:var(--accent);
+  display:flex; align-items:center; justify-content:flex-end; padding-right:.1rem;
+}
+.pipe-card {
+  border:1px solid var(--rule); border-radius:3px; background:var(--surface);
+  padding:.7rem .9rem; border-left:3px solid var(--accent);
+}
+.pipe-card.audit { border-left-style:dashed; border-left-color:var(--ink-3); background:var(--surface-2); }
+.pipe-name { font-weight:660; font-size:.94rem; }
+.pipe-sub { font-size:.8rem; color:var(--ink-2); margin-top:.15rem; }
+.pipe-link { display:grid; grid-template-columns:3.3rem 1fr; gap:.9rem; }
+.pipe-link .bar { grid-column:2; height:1.35rem; position:relative; }
+.pipe-link .bar::before {
+  content:""; position:absolute; left:1.1rem; top:0; bottom:0; width:1px; background:var(--rule-strong);
+}
+.pipe-link .bar span {
+  position:absolute; left:2rem; top:50%; transform:translateY(-50%);
+  font-family:var(--font-mono); font-size:.66rem; letter-spacing:.09em; text-transform:uppercase; color:var(--ink-3);
+}
+.pipe-link .bar.gate span { color:var(--accent); }
+.pipe-link .bar.gate::before { background:var(--accent); }
+
+/* ---------- zones ---------- */
+.zones { display:grid; gap:.7rem; margin:0 0 1.3rem; }
+@media (min-width:640px) { .zones { grid-template-columns:repeat(3,1fr); } }
+.zone { border:1px solid var(--rule); border-top:3px solid var(--rule-strong); border-radius:3px; background:var(--surface); padding:.85rem .95rem; }
+.zone.yours { border-top-color:var(--pass); }
+.zone.tune  { border-top-color:var(--warn); }
+.zone.never { border-top-color:var(--fail); }
+.zone h5 {
+  margin:0 0 .35rem; font-family:var(--font-mono); font-size:.7rem;
+  letter-spacing:.13em; text-transform:uppercase;
+}
+.zone.yours h5 { color:var(--pass); }
+.zone.tune h5  { color:var(--warn); }
+.zone.never h5 { color:var(--fail); }
+.zone p { margin:0; font-size:.84rem; color:var(--ink-2); }
+.zone code { font-size:.8em; }
+
+/* ---------- step list ---------- */
+.steps { list-style:none; padding:0; margin:0 0 1.3rem; counter-reset:step; display:flex; flex-direction:column; gap:.55rem; }
+.steps > li {
+  counter-increment:step; display:grid; grid-template-columns:1.9rem 1fr; gap:.75rem;
+  border:1px solid var(--rule); border-radius:3px; background:var(--surface); padding:.75rem .9rem; margin:0;
+}
+.steps > li::before {
+  content:counter(step,decimal-leading-zero); font-family:var(--font-mono); font-size:.74rem;
+  color:var(--accent); font-weight:600; padding-top:.18rem; font-variant-numeric:tabular-nums;
+}
+.steps h5 { margin:0 0 .2rem; font-size:.93rem; font-weight:660; }
+.steps p { margin:0; font-size:.87rem; color:var(--ink-2); }
+.steps code { font-size:.82em; }
+
+.footer { max-width:var(--w); margin:3.4rem auto 0; padding-top:1.4rem; border-top:2px solid var(--ink); font-size:.82rem; color:var(--ink-3); }
+@media (min-width:1080px) { .footer { margin-left:0; margin-right:0; } }
+</style>
+
+<a class="skip" href="#doc">Skip to content</a>
+
+<div class="shell">
+
+<aside class="nav">
+  <p class="nav-brand">Manual</p>
+  <p class="nav-title">QA Prompt Pipeline</p>
+  <details open>
+    <summary>Contents</summary>
+    <div class="nav-inner">
+      <ol>
+        <li><a href="#s1"><span class="n">01</span><span>What this repository actually is</span></a></li>
+        <li><a href="#s2"><span class="n">02</span><span>Prerequisites and install</span></a></li>
+        <li><a href="#s3"><span class="n">03</span><span>The mental model: three layers</span></a></li>
+        <li><a href="#s4"><span class="n">04</span><span>Quick start</span></a></li>
+        <li><a href="#s5"><span class="n">05</span><span>Directory map</span></a></li>
+        <li><a href="#s6"><span class="n">06</span><span>Command reference</span></a></li>
+        <li><a href="#s7"><span class="n">07</span><span>The execution flow in full</span></a></li>
+        <li><a href="#s8"><span class="n">08</span><span>Stage-by-stage reference</span></a></li>
+        <li><a href="#s9"><span class="n">09</span><span>Verdicts and gating</span></a></li>
+        <li><a href="#s10"><span class="n">10</span><span>What you may change</span></a></li>
+        <li><a href="#s11"><span class="n">11</span><span>How the builder assembles a prompt</span></a></li>
+        <li><a href="#s12"><span class="n">12</span><span><code>stage.json</code> reference</span></a></li>
+        <li><a href="#s13"><span class="n">13</span><span>Extending the pipeline</span></a></li>
+        <li><a href="#s14"><span class="n">14</span><span>Troubleshooting</span></a></li>
+        <li><a href="#s15"><span class="n">15</span><span>Gotchas</span></a></li>
+        <li><a href="#s16"><span class="n">16</span><span>FAQ</span></a></li>
+        <li><a href="#s17"><span class="n">17</span><span>Glossary</span></a></li>
+        <li><a href="#cheat"><span class="n">＋</span><span>Cheat sheet</span></a></li>
+      </ol>
+    </div>
+  </details>
+</aside>
+
+<main class="doc" id="doc">
+
+<header class="masthead">
+  <p class="eyebrow">Complete user guide</p>
+  <h1>QA Prompt Pipeline</h1>
+  <p class="standfirst">Six stages that take a raw business requirement through to audited test cases — where every stage is checked by an independent audit before the next one is allowed to build on it. This manual covers what you may change, what you must not, and exactly how to run each step.</p>
+  <ul class="facts">
+    <li>Python 3.9+</li>
+    <li>Zero dependencies</li>
+    <li>No network</li>
+    <li>6 stages</li>
+    <li>3 files per requirement</li>
+  </ul>
+</header>
+
+<!-- 1 -->
+<section id="s1">
+  <div class="sec-head"><span class="sec-n">01</span><h2>What this repository actually is</h2></div>
+
+  <p>This is <strong>a prompt builder, not a test generator.</strong> It does not call any AI model, does not need an API key, and does not go on the network. <code>run.py</code> assembles Markdown prompt files out of small reusable text modules. You paste those prompts into an AI assistant yourself, and you save what comes back.</p>
+
+  <p>It exists to solve one problem: when you ask a model to turn a business requirement into test cases in a single conversation, the model quietly invents the details the requirement forgot to state — a timeout, a retry count, a role name, an error message — and a tester downstream treats the invention as an agreed business rule.</p>
+
+  <p>The pipeline attacks that in three ways:</p>
+  <ul>
+    <li><strong>The source text is the only ground truth.</strong> Every stage is told to trace each row it emits back to a quoted sentence in the requirement.</li>
+    <li><strong>Every producing stage is followed by an independent audit stage.</strong> The audit reviews the artifact against the source and a fixed checklist, and it is explicitly forbidden to fix what it finds.</li>
+    <li><strong>Audits record a machine-readable verdict</strong> that the next stage is gated on, so a rejected artifact cannot silently become the foundation of the next one.</li>
+  </ul>
+
+  <p>Six stages, alternating produce → audit → produce → audit → produce → audit.</p>
+
+  <div class="scroll"><table>
+    <thead><tr><th>#</th><th>Stage</th><th>Code</th><th>Kind</th><th>Produces</th></tr></thead>
+    <tbody>
+      <tr><td class="num">01</td><td>Requirement Analysis</td><td><code>RA</code></td><td>generation</td><td>7 tables: requirements, NFRs, gaps, assumptions, ambiguities, risks, questions</td></tr>
+      <tr><td class="num">02</td><td>Requirement Audit</td><td><code>RAA</code></td><td>audit</td><td>Check results, findings, source coverage, verdict</td></tr>
+      <tr><td class="num">03</td><td>Test Scenarios</td><td><code>TS</code></td><td>generation</td><td>Scenarios, coverage matrix, deliberate exclusions</td></tr>
+      <tr><td class="num">04</td><td>Scenario Audit</td><td><code>TSA</code></td><td>audit</td><td>Check results, findings, independent coverage verification, verdict</td></tr>
+      <tr><td class="num">05</td><td>Test Cases</td><td><code>TC</code></td><td>generation</td><td>Test cases, steps, traceability matrix, placeholder register</td></tr>
+      <tr><td class="num">06</td><td>Test Case Audit</td><td><code>TCA</code></td><td>audit</td><td>Check results, findings, end-to-end traceability, data safety review, release verdict</td></tr>
+    </tbody>
+  </table></div>
+
+  <p>It is domain-agnostic. <code>framework/</code> contains nothing about payments, signup, admin portals, or any other feature. A new requirement is one new folder.</p>
+</section>
+
+<!-- 2 -->
+<section id="s2">
+  <div class="sec-head"><span class="sec-n">02</span><h2>Prerequisites and install</h2></div>
+
+  <div class="scroll"><table>
+    <thead><tr><th>Requirement</th><th>Detail</th></tr></thead>
+    <tbody>
+      <tr><td>Python</td><td>3.9 or newer (verified working on 3.10.11). Uses only the standard library.</td></tr>
+      <tr><td>Dependencies</td><td><strong>None.</strong> No <code>pip install</code>, no virtualenv, no <code>requirements.txt</code>.</td></tr>
+      <tr><td>Network</td><td>Not used. Everything is local file assembly.</td></tr>
+      <tr><td>An AI assistant</td><td>Anything you can paste a long Markdown prompt into and attach a file to.</td></tr>
+      <tr><td>A spreadsheet tool</td><td>Optional but recommended, for saving the <code>.xlsx</code> deliverables.</td></tr>
+    </tbody>
+  </table></div>
+
+  <p>Install is: have the folder, <code>cd</code> into it.</p>
+<pre><code>cd /path/to/files
+python3 run.py list</code></pre>
+
+  <p>If that prints the six stages, you are ready. Run every command from the repository root — <code>run.py</code> resolves all its paths relative to its own location, so it is safe to call by absolute path too, but the printed paths are relative to the root.</p>
+</section>
+
+<!-- 3 -->
+<section id="s3">
+  <div class="sec-head"><span class="sec-n">03</span><h2>The mental model: three layers</h2></div>
+
+  <p>Everything in the repo belongs to exactly one of three layers, and <strong>only the third one changes when you take on a new requirement.</strong></p>
+
+<pre><code>   LAYER 1   framework/skeletons/     the SHAPE of a prompt
+             ─────────────────────    Which sections exist, in what order.
+                                      Two files. Rarely touched.
+                       │
+                       ▼
+   LAYER 2   framework/stages/        what FILLS the shape, per stage
+             ─────────────────────    Task, constraints, checklist, output format.
+                                      Fixed across all requirements.
+                       │
+                       ▼
+   LAYER 3   requirements/&lt;slug&gt;/     the ONLY per-requirement content
+             ─────────────────────    Source text, context, do-not-invent list.
+                                      One folder per requirement. This is your job.
+                       │
+                       ▼
+             run.py assembles them  →  build/&lt;slug&gt;/&lt;stage&gt;.prompt.md</code></pre>
+
+  <p>A stage is <strong>data, not code.</strong> <code>framework/stages/&lt;n&gt;_&lt;key&gt;/stage.json</code> names a skeleton and maps every slot token in that skeleton to one or more module files. Adding a stage means adding a folder and one line in <code>pipeline.json</code>. <code>run.py</code> never changes.</p>
+
+  <p>Two more directories exist for output:</p>
+  <ul>
+    <li><code>build/&lt;slug&gt;/</code> — the assembled prompts. <strong>Disposable.</strong> Delete and rebuild freely; nothing you care about lives here.</li>
+    <li><code>artifacts/&lt;slug&gt;/&lt;stage_key&gt;/</code> — where <strong>you</strong> save what the model returns. <strong>Precious.</strong> This is the real work product, and it is also the input the next stage reads.</li>
+  </ul>
+</section>
+
+<!-- 4 -->
+<section id="s4">
+  <div class="sec-head"><span class="sec-n">04</span><h2>Quick start — your first run in ten minutes</h2></div>
+
+  <h3>Step 1 — See what exists</h3>
+<pre><code>python3 run.py list</code></pre>
+<pre><code>Stages (pipeline order):
+
+  RA   requirement_analysis   Source-Grounded Requirement Analysis
+  RAA  requirement_audit      Requirement Analysis Audit
+  TS   test_scenarios         Test Scenario Derivation  [needs requirement_audit signed off]
+  TSA  scenario_audit         Test Scenario Audit
+  TC   test_cases             Test Case Generation  [needs scenario_audit signed off]
+  TCA  testcase_audit         Test Case Audit
+
+Requirements:
+
+  (none yet — run: python run.py new &lt;slug&gt;)</code></pre>
+  <p>The repository ships with <strong>no worked examples</strong> — there is nothing to delete before you start.</p>
+
+  <h3>Step 2 — Create a requirement folder</h3>
+<pre><code>python3 run.py new fund_transfer --from ./transfer_spec.md --title "Internal Fund Transfer"</code></pre>
+<pre><code>copied ./transfer_spec.md -&gt; requirements/fund_transfer/source.md
+created requirements/fund_transfer  (seq 01)
+
+Next, fill in these three files — nothing else needs to change:
+  requirements/fund_transfer/source.md
+  requirements/fund_transfer/context.md
+  requirements/fund_transfer/constraints_specific.md
+
+Then: python run.py build fund_transfer --all</code></pre>
+  <p><code>--from</code> and <code>--title</code> are both optional. Without <code>--from</code>, <code>source.md</code> is left as the template for you to paste into. Without <code>--title</code>, the title is derived from the slug (<code>fund_transfer</code> → <code>Fund Transfer</code>).</p>
+  <p>The <code>seq</code> is assigned automatically — the lowest unused two-digit number. It becomes the numeric half of every prompt ID for this requirement: seq <code>01</code> gives <code>RA-01</code>, <code>RAA-01</code>, <code>TS-01</code>, and so on.</p>
+
+  <h3>Step 3 — Fill in the three files</h3>
+  <p>This is the only content authoring the pipeline asks of you.</p>
+  <div class="scroll"><table>
+    <thead><tr><th>File</th><th>What goes in it</th><th>Required?</th></tr></thead>
+    <tbody>
+      <tr><td><code>source.md</code></td><td>The requirement text <strong>verbatim</strong>.</td><td>Yes</td></tr>
+      <tr><td><code>context.md</code></td><td>Two or three sentences of framing.</td><td>Yes</td></tr>
+      <tr><td><code>constraints_specific.md</code></td><td>This domain's do-not-invent list.</td><td>Optional but strongly recommended</td></tr>
+    </tbody>
+  </table></div>
+  <p>Delete the <code>&lt;!-- TEMPLATE:UNFILLED ... --&gt;</code> comment block at the top of each file once you have filled it in. That marker is what triggers the "still the unedited template" warning at build time. Section 5 explains exactly what belongs in each file, and section 10 explains why the rules about <code>source.md</code> are strict.</p>
+
+  <h3>Step 4 — Build the prompts</h3>
+<pre><code>python3 run.py build fund_transfer --all</code></pre>
+<pre><code>built  build/fund_transfer/01_requirement_analysis.prompt.md
+built  build/fund_transfer/02_requirement_audit.prompt.md
+built  build/fund_transfer/03_test_scenarios.prompt.md
+built  build/fund_transfer/04_scenario_audit.prompt.md
+built  build/fund_transfer/05_test_cases.prompt.md
+built  build/fund_transfer/06_testcase_audit.prompt.md</code></pre>
+  <p>You will also see warnings about missing upstream verdicts. That is expected on a first build — nothing has been audited yet. Warnings never stop a build.</p>
+  <p>In practice you rarely need <code>--all</code>. Building one stage at a time is the honest workflow, because stages 02 onward are only complete once the artifact they read actually exists on disk. See section 7.</p>
+
+  <h3>Step 5 — Run stage 01</h3>
+  <ol>
+    <li>Open <code>build/fund_transfer/01_requirement_analysis.prompt.md</code>.</li>
+    <li>Copy the <strong>whole file</strong> and paste it into a fresh AI conversation. Fresh matters: the prompt explicitly tells the model it has no upstream input, and a conversation carrying earlier context about this requirement violates that.</li>
+    <li>Save what comes back into <code>artifacts/fund_transfer/requirement_analysis/</code> — <strong>both</strong> the <code>.xlsx</code> and the <code>.md</code> mirror the output format asks for.</li>
+  </ol>
+  <div class="note key"><span class="note-label">Path note</span><p>The artifact folder is named by the stage <strong>key</strong> (<code>requirement_analysis</code>), not the directory name (<code>01_requirement_analysis</code>). <code>run.py build</code> creates these folders for you, so they are already sitting there empty.</p></div>
+
+  <h3>Step 6 — Run the audit</h3>
+<pre><code>python3 run.py build fund_transfer requirement_audit</code></pre>
+  <p>Rebuild <strong>after</strong> saving the artifact. The build inlines whatever text files it finds in <code>artifacts/fund_transfer/requirement_analysis/</code> directly into section 4 of the audit prompt. Build it before saving and section 4 will contain a "NOT YET ATTACHED" placeholder instead.</p>
+  <p>Paste the audit prompt, and save its output into <code>artifacts/fund_transfer/requirement_audit/</code> — the workbook, the <code>.md</code> mirror, <strong>and the <code>verdict.json</code></strong>. The <code>verdict.json</code> is what the pipeline reads.</p>
+
+  <h3>Step 7 — Check where you are</h3>
+<pre><code>python3 run.py status fund_transfer</code></pre>
+<pre><code>Internal Fund Transfer  (fund_transfer, seq 01)
+
+  STAGE                    PROMPT   ARTIFACT   VERDICT
+  requirement_analysis     built    2 file(s)  -
+  requirement_audit        built    3 file(s)  PASS_WITH_FINDINGS
+  test_scenarios           built    -          -
+  scenario_audit           built    -          -
+  test_cases               built    -          -
+  testcase_audit           built    -          -</code></pre>
+
+  <h3>Step 8 — Repeat for stages 03–06</h3>
+  <p>Same loop: build, paste, save, build the audit, paste, save the verdict. If a verdict is <span class="chip fail">FAIL</span>, fix the artifact and re-audit before continuing.</p>
+</section>
+
+<!-- 5 -->
+<section id="s5">
+  <div class="sec-head"><span class="sec-n">05</span><h2>Directory map — what each file is for</h2></div>
+
+<pre><code>run.py                          the assembler — you never edit this
+pipeline.json                   stage order (one array of folder names)
+README.md                       short overview
+DOCUMENTATION.md                the Markdown twin of this page
+
+framework/                      FIXED. Identical for every requirement.
+  skeletons/
+    generation.md               shape of a producing prompt (8 sections)
+    audit.md                    shape of a reviewing prompt (9 sections)
+  shared/
+    role_qa_lead.md             producer persona
+    role_qa_auditor.md          auditor persona (independence rules)
+    constraints_grounding.md    universal "do not invent" rules
+    constraints_audit.md        auditor discipline + the severity scale
+    conventions_ids.md          ID, status, and traceability conventions
+    no_upstream.md              the "you are stage one" module
+  stages/
+    01_requirement_analysis/    stage.json context_stage.md task.md constraints.md output.md
+    02_requirement_audit/       stage.json context_stage.md task.md checklist.md  output.md
+    03_test_scenarios/          stage.json context_stage.md task.md constraints.md output.md
+    04_scenario_audit/          stage.json context_stage.md task.md checklist.md  output.md
+    05_test_cases/              stage.json context_stage.md task.md constraints.md output.md
+    06_testcase_audit/          stage.json context_stage.md task.md checklist.md  output.md
+
+requirements/                   THE ONLY THING THAT CHANGES PER REQUIREMENT
+  _TEMPLATE/                    copied by 'run.py new' — edit only to change defaults
+    subject.json
+    source.md
+    context.md
+    constraints_specific.md
+  &lt;slug&gt;/                       one folder per requirement
+
+build/&lt;slug&gt;/                   generated prompts — safe to delete and rebuild
+artifacts/&lt;slug&gt;/&lt;stage_key&gt;/   where YOU save each deliverable + verdict.json</code></pre>
+
+  <h3>The framework files, one by one</h3>
+  <div class="scroll"><table>
+    <thead><tr><th>File</th><th>Role in the assembled prompt</th></tr></thead>
+    <tbody>
+      <tr><td><code>skeletons/generation.md</code></td><td>Section order for producing stages, plus the closing self-check ("every row traces to a quoted line", "no threshold appears unless it appears verbatim").</td></tr>
+      <tr><td><code>skeletons/audit.md</code></td><td>Section order for reviewing stages, plus the closing self-check ("every finding names a row ID", "you have not corrected it", "verdict follows mechanically").</td></tr>
+      <tr><td><code>shared/role_qa_lead.md</code></td><td>The producer persona: a thin traceable deliverable beats a complete-looking one containing an invented threshold.</td></tr>
+      <tr><td><code>shared/role_qa_auditor.md</code></td><td>The auditor persona: report defects, do not fix them; judge against the source as written, not against good practice; an absent defect is not a finding.</td></tr>
+      <tr><td><code>shared/constraints_grounding.md</code></td><td>The universal rules every producing stage inherits: no invented values, vague qualifiers become gaps, never merge confirmed items with assumptions, mark unresolved items <code>OPEN</code>, quote source verbatim.</td></tr>
+      <tr><td><code>shared/constraints_audit.md</code></td><td>Auditor discipline plus the fixed three-level severity scale and the rule that you may not adjust severity to influence a verdict.</td></tr>
+      <tr><td><code>shared/conventions_ids.md</code></td><td><code>&lt;PREFIX&gt;-&lt;NN&gt;</code> ID format, never reuse or renumber IDs, child-references-parent traceability direction, the four status values, one item per row.</td></tr>
+      <tr><td><code>shared/no_upstream.md</code></td><td>Used only by stage 01. States there is no upstream artifact and forbids drawing on earlier analysis from a previous conversation.</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>The per-stage files, by name</h3>
+  <p>Every stage folder holds one file per concern, so you can change one thing without disturbing the rest.</p>
+  <div class="scroll"><table>
+    <thead><tr><th>File</th><th>Contains</th></tr></thead>
+    <tbody>
+      <tr><td><code>stage.json</code></td><td>The wiring: key, code, title, skeleton, gating, and which modules fill which slot.</td></tr>
+      <tr><td><code>context_stage.md</code></td><td>Framing for this stage specifically — why it matters and what it gates. Concatenated after the requirement's own <code>context.md</code>.</td></tr>
+      <tr><td><code>task.md</code></td><td>What the stage must produce, as a numbered list.</td></tr>
+      <tr><td><code>constraints.md</code></td><td><em>(generation stages)</em> What this stage in particular must not do.</td></tr>
+      <tr><td><code>checklist.md</code></td><td><em>(audit stages)</em> The ten numbered checks, each independently <code>PASS</code> / <code>FAIL</code> / <code>N/A</code>.</td></tr>
+      <tr><td><code>output.md</code></td><td>The exact tables, columns, ID patterns, save paths, and — for audits — the verdict rule and the <code>verdict.json</code> shape.</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>The requirement files, in detail</h3>
+
+  <h4><code>source.md</code> — the most important file in the repository</h4>
+  <p>Paste the requirement text exactly as the business wrote it. Do not tidy it, do not expand abbreviations, do not fix grammar, and do not add the detail you know is missing. Every audit checks generated content back against these exact words, so improving the text here makes the improvement untraceable — and an audit cannot distinguish it from a fact the business actually stated.</p>
+  <p>Anything you know but that is not written down belongs in <code>context.md</code>.</p>
+
+  <h4><code>context.md</code> — framing, not requirements</h4>
+  <p>Two or three sentences: the kind of system, the channel (web / mobile / API / back office), the users involved, and who reviews the deliverable. It must not contain requirements. Anything stated only here is treated as unsourced by the audit stages — that is deliberate, not a bug.</p>
+
+  <h4><code>constraints_specific.md</code> — this domain's do-not-invent list</h4>
+  <p>The generic grounding rules already apply automatically. This file names the specific values a model is most likely to supply from experience for <em>this</em> domain. One line per trap, in the form "Do not invent &lt;thing&gt;".</p>
+  <div class="scroll"><table>
+    <thead><tr><th>Domain</th><th>Typical traps</th></tr></thead>
+    <tbody>
+      <tr><td>Payments</td><td>currency rounding, gateway timeouts, retry counts, refund windows, settlement timing, fee structures, limits</td></tr>
+      <tr><td>Signup</td><td>mandatory fields, verification flow, uniqueness rules, age limits, consent capture, duplicate handling</td></tr>
+      <tr><td>Admin portal</td><td>role names, permission matrices, approval chains, audit retention, bulk-action limits, impersonation rules</td></tr>
+      <tr><td>Search / report</td><td>default sort, page sizes, result caps, filter precedence, export formats, data freshness</td></tr>
+    </tbody>
+  </table></div>
+  <p>This file is <strong>optional</strong> — every <code>stage.json</code> marks it with a trailing <code>?</code>, so the pipeline runs without it. Filling it in is what makes the audits sharp, because it names the specific traps rather than relying on the generic "don't invent anything" rule.</p>
+
+  <h4><code>subject.json</code> — identity</h4>
+<pre><code>{
+  "seq": "01",
+  "slug": "fund_transfer",
+  "title": "Internal Fund Transfer",
+  "owner": "",
+  "notes": "..."
+}</code></pre>
+  <p><code>seq</code> and <code>slug</code> are written by <code>run.py new</code>; <code>title</code> comes from <code>--title</code>. Edit <code>title</code> and <code>owner</code> freely. Changing <code>seq</code> after work has started changes every prompt ID, which desynchronises the IDs already written into your saved artifacts — so pick it once and leave it.</p>
+</section>
+
+<!-- 6 -->
+<section id="s6">
+  <div class="sec-head"><span class="sec-n">06</span><h2>Command reference</h2></div>
+  <p>All four commands take the form <code>python3 run.py &lt;command&gt; [args]</code>.</p>
+
+  <h3><code>list</code></h3>
+<pre><code>python3 run.py list</code></pre>
+  <p>Shows every stage in pipeline order with its code, key, title, and gating, then every requirement folder with its seq and title. Requirement folders beginning with <code>_</code> (such as <code>_TEMPLATE</code>) are hidden. A folder with an unreadable <code>subject.json</code> is listed as <code>(invalid subject.json)</code> rather than crashing the command.</p>
+
+  <h3><code>new</code></h3>
+<pre><code>python3 run.py new &lt;slug&gt; [--from &lt;file&gt;] [--title "&lt;name&gt;"]</code></pre>
+  <div class="scroll"><table>
+    <thead><tr><th>Argument</th><th>Effect</th></tr></thead>
+    <tbody>
+      <tr><td><code>&lt;slug&gt;</code></td><td>Folder name under <code>requirements/</code>. Use lowercase with underscores. This is also the folder name used under <code>build/</code> and <code>artifacts/</code>.</td></tr>
+      <tr><td><code>--from &lt;file&gt;</code></td><td>Copies that file's contents into <code>source.md</code>, replacing the template.</td></tr>
+      <tr><td><code>--title "&lt;name&gt;"</code></td><td>Human-readable title used in every prompt header. Defaults to the slug with underscores and hyphens turned into spaces and title-cased.</td></tr>
+    </tbody>
+  </table></div>
+  <p>What it does: copies <code>requirements/_TEMPLATE/</code> to <code>requirements/&lt;slug&gt;/</code>, scans every existing <code>subject.json</code> for used <code>seq</code> values, assigns the lowest unused number from <code>01</code> to <code>99</code>, and writes the updated <code>subject.json</code>.</p>
+  <p>It <strong>refuses to overwrite an existing folder</strong> — <code>run.py new</code> on a slug that already exists is an error, not a reset. To start over, delete the folder yourself first.</p>
+
+  <h3><code>build</code></h3>
+<pre><code>python3 run.py build &lt;slug&gt; &lt;stage&gt;       # one stage
+python3 run.py build &lt;slug&gt; --all         # every stage in pipeline order</code></pre>
+  <p><code>&lt;stage&gt;</code> is matched flexibly, so all three of these are the same command:</p>
+<pre><code>python3 run.py build fund_transfer requirement_audit       # by key
+python3 run.py build fund_transfer 02_requirement_audit    # by directory name
+python3 run.py build fund_transfer RAA                     # by code (case-insensitive)</code></pre>
+  <p><code>build</code> with neither a stage nor <code>--all</code> is an argument error.</p>
+  <p>Each build writes <code>build/&lt;slug&gt;/&lt;dirname&gt;.prompt.md</code> — overwriting any previous version without asking — and creates the empty <code>artifacts/&lt;slug&gt;/&lt;key&gt;/</code> folder so you have somewhere to save the result.</p>
+  <div class="note"><span class="note-label">Safe to repeat</span><p>Builds are cheap and non-destructive to your artifacts. Rebuild as often as you like; the only thing that changes is the file in <code>build/</code>.</p></div>
+
+  <h3><code>status</code></h3>
+<pre><code>python3 run.py status &lt;slug&gt;</code></pre>
+  <div class="scroll"><table>
+    <thead><tr><th>Column</th><th>Meaning</th></tr></thead>
+    <tbody>
+      <tr><td><code>STAGE</code></td><td>The stage key.</td></tr>
+      <tr><td><code>PROMPT</code></td><td><code>built</code> if <code>build/&lt;slug&gt;/&lt;dirname&gt;.prompt.md</code> exists, else <code>-</code>.</td></tr>
+      <tr><td><code>ARTIFACT</code></td><td>How many non-hidden files you have saved into <code>artifacts/&lt;slug&gt;/&lt;key&gt;/</code>, else <code>-</code>.</td></tr>
+      <tr><td><code>VERDICT</code></td><td>The <code>verdict</code> field from that folder's <code>verdict.json</code>, or <code>-</code> if there is none. <code>UNREADABLE</code> means the file exists but is not valid JSON.</td></tr>
+    </tbody>
+  </table></div>
+  <p><code>status</code> reports what is on disk. It does not verify that the artifact is any good — that is what the audit stages are for.</p>
+</section>
+
+<!-- 7 -->
+<section id="s7">
+  <div class="sec-head"><span class="sec-n">07</span><h2>The execution flow in full</h2></div>
+
+  <h3>The loop, for any one stage</h3>
+  <ol class="steps">
+    <li><div><h5>Build</h5><p><code>python3 run.py build &lt;slug&gt; &lt;stage&gt;</code> → <code>build/&lt;slug&gt;/&lt;nn&gt;_&lt;stage&gt;.prompt.md</code></p></div></li>
+    <li><div><h5>Read</h5><p>Open the prompt. Skim section 3 (source) and section 4 (upstream). If section 4 says "NOT YET ATTACHED", stop — save the upstream artifact first, then rebuild.</p></div></li>
+    <li><div><h5>Paste</h5><p>Whole file → a <strong>fresh</strong> AI conversation. Attach any <code>.xlsx</code> the prompt asks for.</p></div></li>
+    <li><div><h5>Save</h5><p>Everything the output format lists, into <code>artifacts/&lt;slug&gt;/&lt;stage_key&gt;/</code>. Both the <code>.xlsx</code> and the <code>.md</code> mirror. Audit stages: plus <code>verdict.json</code>.</p></div></li>
+    <li><div><h5>Verify</h5><p><code>python3 run.py status &lt;slug&gt;</code></p></div></li>
+  </ol>
+
+  <h3>The full six-stage sequence</h3>
+  <div class="pipe">
+    <div class="pipe-row">
+      <div class="pipe-code">RA-nn</div>
+      <div class="pipe-card"><div class="pipe-name">01 · Requirement Analysis</div><div class="pipe-sub">Reads <code>source.md</code>. Produces 7 tables.</div></div>
+    </div>
+    <div class="pipe-link"><div class="bar"><span>artifact → </span></div></div>
+    <div class="pipe-row">
+      <div class="pipe-code">RAA-nn</div>
+      <div class="pipe-card audit"><div class="pipe-name">02 · Requirement Audit</div><div class="pipe-sub">Reads the analysis + the source. Writes <code>verdict.json</code>.</div></div>
+    </div>
+    <div class="pipe-link"><div class="bar gate"><span>verdict gates ↓</span></div></div>
+    <div class="pipe-row">
+      <div class="pipe-code">TS-nn</div>
+      <div class="pipe-card"><div class="pipe-name">03 · Test Scenarios</div><div class="pipe-sub">Reads analysis + audit verdict. Produces scenarios &amp; coverage matrix.</div></div>
+    </div>
+    <div class="pipe-link"><div class="bar"><span>artifact → </span></div></div>
+    <div class="pipe-row">
+      <div class="pipe-code">TSA-nn</div>
+      <div class="pipe-card audit"><div class="pipe-name">04 · Scenario Audit</div><div class="pipe-sub">Reads scenarios + analysis + source. Writes <code>verdict.json</code>.</div></div>
+    </div>
+    <div class="pipe-link"><div class="bar gate"><span>verdict gates ↓</span></div></div>
+    <div class="pipe-row">
+      <div class="pipe-code">TC-nn</div>
+      <div class="pipe-card"><div class="pipe-name">05 · Test Cases</div><div class="pipe-sub">Reads analysis + scenarios + audit. Produces cases, steps, placeholders.</div></div>
+    </div>
+    <div class="pipe-link"><div class="bar"><span>artifact → </span></div></div>
+    <div class="pipe-row">
+      <div class="pipe-code">TCA-nn</div>
+      <div class="pipe-card audit"><div class="pipe-name">06 · Test Case Audit</div><div class="pipe-sub">Reads the whole chain. Release verdict.</div></div>
+    </div>
+  </div>
+
+  <p>Notice the audit stages read progressively more: stage 04 judges scenarios against both the source and the signed-off analysis; stage 06 judges test cases against the source, the analysis, <strong>and</strong> the scenarios. The last audit is the last reader who can catch an invented value before it reaches a tester.</p>
+
+  <h3>What to do at each step, in order</h3>
+  <div class="scroll"><table>
+    <thead><tr><th>#</th><th>You run</th><th>You paste</th><th>You save into <code>artifacts/&lt;slug&gt;/…</code></th></tr></thead>
+    <tbody>
+      <tr><td class="num">1</td><td><code>build &lt;slug&gt; requirement_analysis</code></td><td><code>01_requirement_analysis.prompt.md</code></td><td class="wrapcode"><code>requirement_analysis/</code> — <code>RA-nn_Requirement_Analysis.xlsx</code> + <code>.md</code></td></tr>
+      <tr><td class="num">2</td><td><code>build &lt;slug&gt; requirement_audit</code></td><td><code>02_requirement_audit.prompt.md</code></td><td class="wrapcode"><code>requirement_audit/</code> — <code>RAA-nn_Requirement_Audit.xlsx</code> + <code>.md</code> + <strong><code>verdict.json</code></strong></td></tr>
+      <tr><td class="num">3</td><td><code>build &lt;slug&gt; test_scenarios</code></td><td><code>03_test_scenarios.prompt.md</code></td><td class="wrapcode"><code>test_scenarios/</code> — <code>TS-nn_Test_Scenarios.xlsx</code> + <code>.md</code></td></tr>
+      <tr><td class="num">4</td><td><code>build &lt;slug&gt; scenario_audit</code></td><td><code>04_scenario_audit.prompt.md</code></td><td class="wrapcode"><code>scenario_audit/</code> — <code>TSA-nn_Scenario_Audit.xlsx</code> + <code>.md</code> + <strong><code>verdict.json</code></strong></td></tr>
+      <tr><td class="num">5</td><td><code>build &lt;slug&gt; test_cases</code></td><td><code>05_test_cases.prompt.md</code></td><td class="wrapcode"><code>test_cases/</code> — <code>TC-nn_Test_Cases.xlsx</code> + <code>.md</code></td></tr>
+      <tr><td class="num">6</td><td><code>build &lt;slug&gt; testcase_audit</code></td><td><code>06_testcase_audit.prompt.md</code></td><td class="wrapcode"><code>testcase_audit/</code> — <code>TCA-nn_TestCase_Audit.xlsx</code> + <code>.md</code> + <strong><code>verdict.json</code></strong></td></tr>
+    </tbody>
+  </table></div>
+  <p><code>nn</code> is your requirement's <code>seq</code>. The exact filenames are printed inside each prompt's output-format section, already filled in with the right IDs and paths — you never have to work them out.</p>
+
+  <h3>Why you must save both <code>.xlsx</code> and <code>.md</code></h3>
+  <div class="note key"><span class="note-label">The single most important habit</span>
+  <p>When you build an audit prompt, <code>run.py</code> walks the upstream artifact folder and <strong>inlines every text file it finds directly into the prompt</strong>. That is what makes the audit work without you attaching anything. Binary <code>.xlsx</code> files cannot be inlined, so for those the prompt instead tells the model to expect an attachment and to stop and say so if it is not there.</p></div>
+  <ul>
+    <li>Save the <code>.md</code> mirror → the audit prompt carries the artifact inside it, and you can just paste and go.</li>
+    <li>Save only the <code>.xlsx</code> → you must remember to attach the workbook every time, and an audit run without it will (correctly) refuse to proceed and return verdict <span class="chip blocked">BLOCKED</span>.</li>
+  </ul>
+  <p>The <code>.md</code> mirror costs you one extra save and removes an entire class of mistake.</p>
+
+  <h3>Ordering rule you cannot shortcut</h3>
+  <p><strong>Build each stage after its upstream artifact is saved, not before.</strong></p>
+  <p><code>run.py build --all</code> on a fresh requirement produces six files, but stages 02–06 will each contain a "NOT YET ATTACHED" placeholder where the upstream artifact should be, because those artifacts do not exist yet. That is fine as a preview — it is useless as a prompt. Rebuild each stage at the moment you are ready to run it.</p>
+</section>
+
+<!-- 8 -->
+<section id="s8">
+  <div class="sec-head"><span class="sec-n">08</span><h2>Stage-by-stage reference</h2></div>
+
+  <h3>Stage 01 — Requirement Analysis <code>RA</code></h3>
+  <p><strong>Skeleton:</strong> <code>generation.md</code> · <strong>Gated on:</strong> nothing (first stage) · <strong>Upstream:</strong> <code>@shared/no_upstream.md</code></p>
+  <p>Analyses the source into seven tables, one item per row:</p>
+  <div class="scroll"><table>
+    <thead><tr><th>Table</th><th>Columns</th></tr></thead>
+    <tbody>
+      <tr><td>1 Confirmed Requirements</td><td class="wrapcode"><code>Requirement ID | Type | Requirement | Actor | Source Evidence | Status</code></td></tr>
+      <tr><td>2 Non-Functional Statements</td><td class="wrapcode"><code>NFR ID | Original Statement | Category | Testable Now? | Missing Measurement | Status</code></td></tr>
+      <tr><td>3 Gaps</td><td class="wrapcode"><code>Gap ID | Category | Missing Decision | Business/Testing Impact | Priority | Status</code></td></tr>
+      <tr><td>4 Assumptions</td><td class="wrapcode"><code>Assumption ID | Assumption | Why It May Seem Reasonable | Risk If Incorrect | Status</code></td></tr>
+      <tr><td>5 Ambiguities</td><td class="wrapcode"><code>Ambiguity ID | Original Phrase | Possible Interpretations | Required Decision</code></td></tr>
+      <tr><td>6 Risks</td><td class="wrapcode"><code>Risk ID | Risk | Cause | Potential Impact | Related Gap</code></td></tr>
+      <tr><td>7 Initial Clarification Questions</td><td class="wrapcode"><code>Question ID | Category | Question | Suggested Stakeholder | Priority | Status</code></td></tr>
+    </tbody>
+  </table></div>
+  <p>Key rules it enforces: <code>Source Evidence</code> is a verbatim quote in quotation marks, never a paraphrase. A requirement is confirmed only if a <strong>single</strong> source sentence states it — if it takes two sentences plus an inference, it is an assumption. Actors are named only if the source names them. Every sentence of the source must appear in <em>some</em> table; a sentence in no table is an omission. No cell is left empty — unknowns are written <code>NONE</code> or <code>NOT STATED IN SOURCE</code>.</p>
+  <div class="note"><span class="note-label">Run it clean</span><p>Use a genuinely fresh conversation. The prompt tells the model not to draw on any earlier analysis of this requirement, including its own from a previous chat.</p></div>
+
+  <h3>Stage 02 — Requirement Audit <code>RAA</code></h3>
+  <p><strong>Skeleton:</strong> <code>audit.md</code> · <strong>Audits:</strong> <code>requirement_analysis</code> · <strong>Verdict gates:</strong> stage 03</p>
+  <p>Ten checks: traceability, no invention, source coverage, vagueness handling, table separation, status discipline, ID integrity, stage boundary, atomicity, completeness of cells.</p>
+  <p>Outputs four tables — check results, findings, <strong>source coverage</strong> (one row per source sentence, quoted verbatim, in source order), and the verdict — plus <code>verdict.json</code>.</p>
+  <p>The source coverage table is the one that catches silent omission, and the task is explicit about how to build it: walk the <strong>source</strong> sentence by sentence looking for rows that account for each one. Walking the artifact and looking for matching source makes missing sentences invisible.</p>
+
+  <h3>Stage 03 — Test Scenarios <code>TS</code></h3>
+  <p><strong>Skeleton:</strong> <code>generation.md</code> · <strong>Gated on:</strong> <code>requirement_audit</code> · <strong>Upstream:</strong> requirement analysis + requirement audit</p>
+  <p>Three tables: scenarios (<code>SC-nn</code>), a coverage matrix, and deliberate exclusions. <code>Type</code> is one of <code>POSITIVE</code>, <code>NEGATIVE</code>, <code>BOUNDARY</code>, <code>ALTERNATE</code>, <code>PERMISSION</code>. <code>Status</code> is <code>READY</code> or <code>BLOCKED</code>.</p>
+  <p>The disciplines that matter here: scenarios state <strong>intent, not execution</strong> — no steps, no field-level data, no UI text, no selectors. Every scenario traces to at least one upstream ID; one that covers nothing is deleted, not justified. A negative scenario whose expected outcome is not stated anywhere is an <em>invented</em> scenario. Where an <code>OPEN</code> gap prevents a definite expected outcome, you still write the scenario, mark it <code>BLOCKED</code>, and name the <code>GAP-nn</code> — that is how open decisions stay visible instead of being quietly resolved.</p>
+  <p>The <strong>deliberate exclusions</strong> table is where you record things a reader might expect to see tested but the source never defined — timeouts, retention rules, limits. It is how you demonstrate the omission was a decision rather than an oversight.</p>
+
+  <h3>Stage 04 — Scenario Audit <code>TSA</code></h3>
+  <p><strong>Skeleton:</strong> <code>audit.md</code> · <strong>Audits:</strong> <code>test_scenarios</code> · <strong>Verdict gates:</strong> stage 05</p>
+  <p>Ten checks: requirement coverage, coverage matrix accuracy, no orphan scenarios, no invented behaviour, blocked rows respected, gaps preserved, type discipline, no duplication, altitude, atomicity.</p>
+  <p>Its distinguishing output is <strong>independent coverage verification</strong>: the auditor must not trust the artifact's own coverage matrix, but rebuild it by walking the requirement analysis requirement by requirement, then report every mismatch. A coverage matrix that overstates coverage is a critical defect, because every later stage trusts it.</p>
+
+  <h3>Stage 05 — Test Cases <code>TC</code></h3>
+  <p><strong>Skeleton:</strong> <code>generation.md</code> · <strong>Gated on:</strong> <code>scenario_audit</code> · <strong>Upstream:</strong> analysis + scenarios + scenario audit</p>
+  <p>Four tables: test cases (<code>TC-nn</code>), test steps, a traceability matrix, and the <strong>placeholder register</strong>.</p>
+  <div class="note rule"><span class="note-label">The rule this stage exists for</span><p>Placeholder data that is clearly marked is correct; plausible data presented as real is not. Every value the source does not supply is written <code>&lt;PLACEHOLDER: valid customer email&gt;</code> — never as a realistic-looking literal, because a realistic literal is indistinguishable from a real requirement to the next reader.</p></div>
+  <p>Also forbidden: invented UI text, error wording, field labels, screen names, status codes, environment or browser requirements, and any automation code, selectors, or API payloads. These are manual test cases. Every step must be independently executable and observable — no step may say "verify the feature works" and defer the judgement to the tester.</p>
+  <p><code>Chain Status</code> in the traceability matrix is <code>COMPLETE</code>, <code>BLOCKED</code> (chain stops at a named gap), or <code>BROKEN</code> (a link is missing with no recorded reason — which you report rather than leave).</p>
+  <p>The <strong>placeholder register</strong> lists every distinct placeholder exactly once, with what the business must supply. It is the handover list for whoever prepares the test data.</p>
+
+  <h3>Stage 06 — Test Case Audit <code>TCA</code></h3>
+  <p><strong>Skeleton:</strong> <code>audit.md</code> · <strong>Audits:</strong> <code>test_cases</code> · <strong>The final gate</strong></p>
+  <p>Ten checks: scenario coverage, parentage, expected-result traceability, no invented data, no invented interface detail, executability, precondition completeness, traceability matrix accuracy, placeholder register completeness, altitude and hygiene.</p>
+  <p>Five tables, including two unique to this stage:</p>
+  <ul>
+    <li><strong>End-to-end traceability verification</strong> — the auditor rebuilds the whole chain from requirement → scenario → test case → step-level expected result.</li>
+    <li><strong>Data safety review</strong> — one row per concrete value that is neither sourced nor marked as a placeholder. These are exactly the values a tester would otherwise treat as agreed requirements. An empty table here is a strong result, and the prompt asks the auditor to say so explicitly rather than leave it blank.</li>
+  </ul>
+  <p>It closes with a plain-language release statement: what a tester can safely run today, what is waiting on a business decision, and which gap IDs must close before the blocked cases become executable.</p>
+</section>
+
+<!-- 9 -->
+<section id="s9">
+  <div class="sec-head"><span class="sec-n">09</span><h2>Verdicts and gating — how the pipeline polices itself</h2></div>
+
+  <h3>The severity scale</h3>
+  <p>Fixed, in <code>shared/constraints_audit.md</code>.</p>
+  <div class="scroll"><table>
+    <thead><tr><th>Severity</th><th>Means</th></tr></thead>
+    <tbody>
+      <tr><td><span class="chip fail">CRITICAL</span></td><td>Content not traceable to source — an invented rule, threshold, or permission — or a wrong statement that will propagate downstream.</td></tr>
+      <tr><td><span class="chip warn">MAJOR</span></td><td>A source statement is not covered at all, tables are merged or mis-scoped, or an unresolved item is not marked <code>OPEN</code>.</td></tr>
+      <tr><td><span class="chip blocked">MINOR</span></td><td>ID format, ordering, wording, or column-discipline problems that do not change meaning.</td></tr>
+    </tbody>
+  </table></div>
+  <p>Auditors are explicitly forbidden from adjusting a severity to influence a verdict. Assign severity from the defect, then let the rule decide the outcome.</p>
+
+  <h3>The verdict rule</h3>
+  <p>Identical in all three audit stages.</p>
+  <div class="scroll"><table>
+    <thead><tr><th>Verdict</th><th>Condition</th></tr></thead>
+    <tbody>
+      <tr><td><span class="chip fail">FAIL</span></td><td>One or more <code>CRITICAL</code> findings.</td></tr>
+      <tr><td><span class="chip warn">PASS_WITH_FINDINGS</span></td><td>No <code>CRITICAL</code>, one or more <code>MAJOR</code>.</td></tr>
+      <tr><td><span class="chip pass">PASS</span></td><td>No <code>CRITICAL</code> and no <code>MAJOR</code>.</td></tr>
+      <tr><td><span class="chip blocked">BLOCKED</span></td><td>The artifact was not supplied or could not be read.</td></tr>
+    </tbody>
+  </table></div>
+  <p>No discretion. An artifact cannot be talked into passing.</p>
+
+  <h3><code>verdict.json</code> — the machine-readable gate</h3>
+  <p>Every audit stage writes this to <code>artifacts/&lt;slug&gt;/&lt;stage_key&gt;/verdict.json</code>:</p>
+<pre><code>{
+  "stage": "requirement_audit",
+  "prompt_id": "RAA-01",
+  "verdict": "PASS | PASS_WITH_FINDINGS | FAIL | BLOCKED",
+  "counts": { "critical": 0, "major": 0, "minor": 0 },
+  "blocked_ids": [],
+  "date": "2026-08-14"
+}</code></pre>
+  <p><code>blocked_ids</code> lists the artifact rows a downstream stage must not build on. The next generation stage is told to reference them as <code>BLOCKED</code> rather than produce <code>READY</code> work from them.</p>
+  <div class="note key"><span class="note-label">Must be saved</span><p>This file is what <code>run.py status</code> reports and what <code>run.py build</code> checks. If the model returns the JSON inline in its answer, copy it into the file yourself.</p></div>
+
+  <h3>What gating does and does not do</h3>
+  <p><code>gated_on</code> in a <code>stage.json</code> makes <code>run.py build</code> look up the named stage's verdict and print a warning:</p>
+  <div class="scroll"><table>
+    <thead><tr><th>Situation</th><th>Message</th></tr></thead>
+    <tbody>
+      <tr><td>No <code>verdict.json</code> found</td><td class="wrapcode"><code>warning: test_scenarios normally follows a signed-off 'requirement_audit'; no verdict.json found there yet.</code></td></tr>
+      <tr><td>Verdict is <code>FAIL</code></td><td class="wrapcode"><code>warning: upstream audit 'requirement_audit' recorded verdict FAIL. Fix the upstream artifact before trusting this stage.</code></td></tr>
+    </tbody>
+  </table></div>
+  <div class="note rule"><span class="note-label">Warnings, not blocks</span><p>The build still succeeds and still writes the prompt. The gate is a discipline the process enforces, not a lock the tool enforces — deliberately, because sometimes you need to build a prompt to inspect it. But if you paste a downstream prompt built on a <code>FAIL</code>, you are building on an artifact an independent audit rejected.</p></div>
+  <p><strong>On <span class="chip fail">FAIL</span>:</strong> fix the upstream artifact, re-run the audit, save the new verdict, then rebuild downstream. <span class="chip warn">PASS_WITH_FINDINGS</span> means you may proceed, but the findings are real and the blocked IDs must be respected.</p>
+</section>
+
+<!-- 10 -->
+<section id="s10">
+  <div class="sec-head"><span class="sec-n">10</span><h2>What you may change, what you should change, what you must not</h2></div>
+
+  <h3>The three-zone rule</h3>
+  <div class="zones">
+    <div class="zone yours"><h5>Yours</h5><p><code>requirements/&lt;slug&gt;/*</code> — edit freely. This is your content.</p></div>
+    <div class="zone tune"><h5>Tunable</h5><p><code>framework/*</code>, <code>pipeline.json</code>, <code>requirements/_TEMPLATE/*</code> — edit deliberately. Changes hit <strong>every requirement</strong> at the next build.</p></div>
+    <div class="zone never"><h5>Leave alone</h5><p><code>run.py</code> — the assembler. Adding stages and changing behaviour never requires touching it.</p></div>
+  </div>
+  <p>Also effectively read-only in practice: <code>build/</code> (regenerated, never hand-edited — your edit disappears at the next build) and <code>artifacts/</code> (append-only work product; edit an artifact only to apply an audit's required corrections, then re-audit).</p>
+
+  <h3>What you <em>should</em> change, for every new requirement</h3>
+  <p>Exactly three files, in one folder:</p>
+<pre><code>requirements/&lt;slug&gt;/source.md                  ← paste verbatim
+requirements/&lt;slug&gt;/context.md                 ← 2–3 sentences of framing
+requirements/&lt;slug&gt;/constraints_specific.md    ← this domain's traps</code></pre>
+  <p>Plus <code>title</code> and <code>owner</code> in <code>subject.json</code> if you want. Nothing in <code>framework/</code> moves.</p>
+
+  <h3>Changing how a stage behaves</h3>
+  <div class="scroll"><table>
+    <thead><tr><th>Want to change</th><th>Edit</th><th>Blast radius</th></tr></thead>
+    <tbody>
+      <tr><td>What a stage produces</td><td><code>framework/stages/&lt;stage&gt;/task.md</code></td><td>That stage, every requirement</td></tr>
+      <tr><td>What a stage must not do</td><td><code>framework/stages/&lt;stage&gt;/constraints.md</code></td><td>That stage, every requirement</td></tr>
+      <tr><td>The tables, columns, or save paths</td><td><code>framework/stages/&lt;stage&gt;/output.md</code></td><td>That stage, every requirement</td></tr>
+      <tr><td>What an audit checks</td><td><code>framework/stages/&lt;stage&gt;/checklist.md</code></td><td>That audit, every requirement</td></tr>
+      <tr><td>Stage-specific framing</td><td><code>framework/stages/&lt;stage&gt;/context_stage.md</code></td><td>That stage, every requirement</td></tr>
+      <tr><td>Which modules fill which slot</td><td><code>framework/stages/&lt;stage&gt;/stage.json</code></td><td>That stage, every requirement</td></tr>
+      <tr><td>Section order across all stages</td><td><code>framework/skeletons/*.md</code></td><td><strong>Every stage of that kind, every requirement</strong></td></tr>
+      <tr><td>Rules that apply everywhere</td><td><code>framework/shared/*.md</code></td><td><strong>Everything</strong></td></tr>
+      <tr><td>Stage order, or adding/removing a stage</td><td><code>pipeline.json</code></td><td>Everything</td></tr>
+      <tr><td>Defaults for future requirements</td><td><code>requirements/_TEMPLATE/*</code></td><td>New requirements only — existing ones are already copied</td></tr>
+    </tbody>
+  </table></div>
+  <p>A change in <code>framework/shared/</code> or in a skeleton propagates to every requirement and every stage at the next build. That is the leverage — and the reason those files are worth being careful with. <strong>Nothing propagates retroactively:</strong> prompts already in <code>build/</code> keep their old text until you rebuild, and artifacts already produced are untouched.</p>
+
+  <h3>The hard rules</h3>
+  <p>These are not style preferences. Each one exists because breaking it destroys something the pipeline is built to give you.</p>
+
+  <div class="note rule"><span class="note-label">Rule</span><p><strong>Do not improve <code>source.md</code>.</strong> Not the grammar, not the abbreviations, not the missing detail. Every audit checks generated content back against these exact words. An improvement you make here is an improvement no one can trace, and no audit can distinguish it from a fact the business actually stated.</p></div>
+
+  <div class="note rule"><span class="note-label">Rule</span><p><strong>Do not put requirements in <code>context.md</code>.</strong> Anything stated only there is treated as unsourced by design. If it is a requirement, it belongs in the source document — go get it written down.</p></div>
+
+  <div class="note rule"><span class="note-label">Rule</span><p><strong>Do not let an audit fix things.</strong> An audit that corrects the artifact hides the fact that the process produced a wrong one. Findings name a row ID, quote the text, and state the required correction; someone else applies it. If you edit <code>checklist.md</code> or <code>constraints_audit.md</code>, keep this property.</p></div>
+
+  <div class="note rule"><span class="note-label">Rule</span><p><strong>Do not soften the verdict rule.</strong> <code>FAIL</code> on any critical, <code>PASS_WITH_FINDINGS</code> on any major, <code>PASS</code> otherwise, <code>BLOCKED</code> if the artifact never arrived. The rule being mechanical is what stops an artifact being talked into passing.</p></div>
+
+  <div class="note rule"><span class="note-label">Rule</span><p><strong>Do not blur the stages.</strong> Scenarios describe intent; test cases describe execution. Each audit checks for altitude drift in both directions, because that is the failure that quietly destroys traceability.</p></div>
+
+  <div class="note rule"><span class="note-label">Rule</span><p><strong>Keep every unresolved item visible.</strong> Gap tables, blocked scenarios, deliberate exclusions, the placeholder register — every stage has somewhere to put what the source does not say. The pipeline never forces a choice between filling a hole and leaving one silently. A stated gap is a correct result; an invented value is a defect.</p></div>
+
+  <div class="note rule"><span class="note-label">Rule</span><p><strong>Keep maintainer notes in HTML comments.</strong> <code>run.py</code> strips <code>&lt;!-- ... --&gt;</code> from every module at build time, so guidance for whoever edits the file never reaches the model. If you add a note as plain prose instead, the model reads it as an instruction.</p></div>
+</section>
+
+<!-- 11 -->
+<section id="s11">
+  <div class="sec-head"><span class="sec-n">11</span><h2>How the builder assembles a prompt</h2></div>
+  <p>You do not need this to use the tool. You need it to modify the tool's behaviour confidently, and to understand error messages.</p>
+
+  <h3>The build sequence</h3>
+<pre><code>  1. Read pipeline.json           → the ordered list of stage folder names
+  2. Read each stage.json         → skeleton name, slots, gating
+  3. Read requirements/&lt;slug&gt;/subject.json  → seq, title
+  4. Warn on any requirement .md still containing "TEMPLATE:UNFILLED"
+  5. For each target stage:
+       a. Warn if gated_on and the gate's verdict.json is missing or FAIL
+       b. Read the skeleton, strip HTML comments
+       c. For each slot, resolve its module list → one concatenated string
+       d. Add the built-in tokens (PROMPT_ID, BUILD_DATE, …)
+       e. Verify every {{TOKEN}} in the skeleton has a value  → hard error if not
+       f. Note any slot defined but unused
+       g. Substitute tokens, twice
+       h. Write build/&lt;slug&gt;/&lt;dirname&gt;.prompt.md
+       i. mkdir artifacts/&lt;slug&gt;/&lt;key&gt;/</code></pre>
+
+  <h3>Comment stripping</h3>
+  <p>Every skeleton and module documents itself in an HTML comment block. <code>run.py</code> removes all <code>&lt;!-- ... --&gt;</code> blocks (non-greedy, across newlines) before assembly, then collapses runs of three or more blank lines. Three consequences worth knowing:</p>
+  <ul>
+    <li>Maintainer guidance never reaches the model — write as much of it as you like.</li>
+    <li>Example token syntax inside a comment cannot be mistaken for a real slot.</li>
+    <li><strong>Comments are also stripped from inlined artifacts.</strong> If your saved <code>.md</code> artifact contains HTML comments, the audit will not see them.</li>
+  </ul>
+
+  <h3>Slot resolution — the four prefixes</h3>
+  <div class="scroll"><table>
+    <thead><tr><th>Entry</th><th>Resolves to</th></tr></thead>
+    <tbody>
+      <tr><td><code>@shared/x.md</code></td><td><code>framework/shared/x.md</code></td></tr>
+      <tr><td><code>@subject/x.md</code></td><td><code>requirements/&lt;slug&gt;/x.md</code></td></tr>
+      <tr><td><code>@artifact/&lt;key&gt;</code></td><td>everything saved in <code>artifacts/&lt;slug&gt;/&lt;key&gt;/</code></td></tr>
+      <tr><td><code>x.md</code></td><td>a file in this stage's own folder</td></tr>
+      <tr><td>any of the above + <code>?</code></td><td>optional — silently skipped when the file is absent</td></tr>
+    </tbody>
+  </table></div>
+  <p>Lists concatenate in order, separated by a blank line. That is how a stage layers generic constraints, then stage constraints, then the requirement's own do-not-invent list into one section:</p>
+<pre><code>"CONSTRAINTS": [
+  "@shared/constraints_grounding.md",
+  "@shared/conventions_ids.md",
+  "constraints.md",
+  "@subject/constraints_specific.md?"
+]</code></pre>
+  <p>Order in the list is order in the prompt. A missing non-optional file is a hard error naming both the entry and the <code>stage.json</code> to fix.</p>
+
+  <h3>How <code>@artifact/</code> inlining works</h3>
+  <p>For <code>@artifact/&lt;key&gt;</code>, <code>run.py</code> looks at <code>artifacts/&lt;slug&gt;/&lt;key&gt;/</code> and:</p>
+  <ul>
+    <li><strong>Folder missing or empty</strong> → emits a blockquote reading "<strong>NOT YET ATTACHED — &lt;Stage&gt; output.</strong>", naming the folder, telling the model to attach the deliverable or save it and rebuild, and explicitly forbidding auditing from memory or reconstructing the artifact.</li>
+    <li><strong>Text file</strong> (<code>.md</code>, <code>.txt</code>, <code>.csv</code>, <code>.json</code>, <code>.yaml</code>, <code>.yml</code>) → inlined whole, inside a fenced code block, under a heading naming its path. <code>.json</code> files get a <code>json</code> fence.</li>
+    <li><strong>Any other file</strong> (<code>.xlsx</code>, <code>.pdf</code>, images) → a note that the file cannot be inlined, with an instruction to attach it and read every sheet before answering, and to stop and say so if it is not attached.</li>
+  </ul>
+  <p>Files are processed in sorted order, and dotfiles are skipped. Because <code>verdict.json</code> is a text file, it is inlined too — which is exactly how a downstream generation stage gets to read the upstream audit's verdict and blocked row IDs.</p>
+
+  <h3>The built-in tokens</h3>
+  <p>Available in every skeleton and in every module, on top of the slot names:</p>
+  <div class="scroll"><table>
+    <thead><tr><th>Token</th><th>Value</th></tr></thead>
+    <tbody>
+      <tr><td><code>{{PROMPT_ID}}</code></td><td><code>&lt;stage code&gt;-&lt;subject seq&gt;</code>, e.g. <code>RA-01</code></td></tr>
+      <tr><td><code>{{STAGE_TITLE}}</code></td><td>The stage's <code>title</code></td></tr>
+      <tr><td><code>{{STAGE_CODE}}</code></td><td>The stage's <code>code</code>, e.g. <code>RA</code></td></tr>
+      <tr><td><code>{{SUBJECT_TITLE}}</code></td><td>The requirement's <code>title</code></td></tr>
+      <tr><td><code>{{SUBJECT_SLUG}}</code></td><td>The requirement's folder name</td></tr>
+      <tr><td><code>{{ARTIFACT_DIR}}</code></td><td><code>artifacts/&lt;slug&gt;/&lt;stage key&gt;</code></td></tr>
+      <tr><td><code>{{BUILD_DATE}}</code></td><td>Today's date, ISO format, at build time</td></tr>
+    </tbody>
+  </table></div>
+  <p>Substitution runs <strong>twice</strong>, because module text may itself contain tokens — that is how <code>output.md</code> can write a save path like <code>{{ARTIFACT_DIR}}/{{PROMPT_ID}}_Test_Cases.xlsx</code> and have it come out fully resolved. Token names must be uppercase letters, digits, and underscores.</p>
+
+  <h3>Build-time validation</h3>
+  <div class="scroll"><table>
+    <thead><tr><th>Check</th><th>Result</th></tr></thead>
+    <tbody>
+      <tr><td>Skeleton token with no slot behind it</td><td><strong>Hard error</strong>, naming the missing slots and the <code>stage.json</code> to add them to</td></tr>
+      <tr><td>Non-optional module file missing</td><td><strong>Hard error</strong>, naming the entry, the resolved path, and how to mark it optional</td></tr>
+      <tr><td>Slot defined but never used by the skeleton</td><td>A <code>note:</code> on stderr; the build continues</td></tr>
+      <tr><td>Requirement file still contains <code>TEMPLATE:UNFILLED</code></td><td>A <code>warning:</code> on stderr; the build continues</td></tr>
+      <tr><td>Gated stage with missing or <code>FAIL</code> upstream verdict</td><td>A <code>warning:</code> on stderr; the build continues</td></tr>
+    </tbody>
+  </table></div>
+  <p>The first two exist so a half-wired stage cannot quietly produce a prompt with a hole in it.</p>
+</section>
+
+<!-- 12 -->
+<section id="s12">
+  <div class="sec-head"><span class="sec-n">12</span><h2><code>stage.json</code> reference</h2></div>
+
+<pre><code>{
+  "key": "test_scenarios",
+  "code": "TS",
+  "title": "Test Scenario Derivation",
+  "skeleton": "generation.md",
+  "gated_on": "requirement_audit",
+  "produces": "Test scenario workbook and coverage matrix",
+  "slots": {
+    "ROLE":          ["@shared/role_qa_lead.md"],
+    "CONTEXT":       ["@subject/context.md", "context_stage.md"],
+    "SOURCE":        ["@subject/source.md"],
+    "UPSTREAM":      ["@artifact/requirement_analysis", "@artifact/requirement_audit"],
+    "TASK":          ["task.md"],
+    "CONSTRAINTS":   ["@shared/constraints_grounding.md", "@shared/conventions_ids.md",
+                      "constraints.md", "@subject/constraints_specific.md?"],
+    "OUTPUT_FORMAT": ["output.md"]
+  }
+}</code></pre>
+
+  <div class="scroll"><table>
+    <thead><tr><th>Field</th><th>Required</th><th>Meaning</th></tr></thead>
+    <tbody>
+      <tr><td><code>key</code></td><td>yes</td><td>Stable identifier. <strong>Also the artifact folder name</strong> (<code>artifacts/&lt;slug&gt;/&lt;key&gt;/</code>) and how other stages reference it via <code>@artifact/&lt;key&gt;</code> and <code>gated_on</code>.</td></tr>
+      <tr><td><code>code</code></td><td>yes</td><td>Short code used in prompt IDs (<code>TS</code> → <code>TS-01</code>). Also accepted, case-insensitively, as a <code>build</code> argument.</td></tr>
+      <tr><td><code>title</code></td><td>yes</td><td>Human-readable title in the prompt header.</td></tr>
+      <tr><td><code>skeleton</code></td><td>yes</td><td>Filename under <code>framework/skeletons/</code>.</td></tr>
+      <tr><td><code>gated_on</code></td><td>no</td><td>Another stage's <code>key</code>. Its <code>verdict.json</code> is checked at build time and warned about.</td></tr>
+      <tr><td><code>produces</code></td><td>no</td><td>Documentation only. Not used by <code>run.py</code>.</td></tr>
+      <tr><td><code>audits</code></td><td>no</td><td>Documentation only. Records which stage this one reviews.</td></tr>
+      <tr><td><code>slots</code></td><td>yes</td><td>Map of skeleton token name → ordered list of module entries.</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>The slots each skeleton requires</h3>
+  <p><strong><code>generation.md</code></strong> — <code>ROLE</code>, <code>CONTEXT</code>, <code>SOURCE</code>, <code>UPSTREAM</code>, <code>TASK</code>, <code>CONSTRAINTS</code>, <code>OUTPUT_FORMAT</code></p>
+  <p>Section order: 1 Role · 2 Context · 3 Authoritative Source · 4 Upstream Input · 5 Task · 6 Constraints · 7 Output Format · 8 Before You Answer</p>
+  <p><strong><code>audit.md</code></strong> — <code>ROLE</code>, <code>CONTEXT</code>, <code>SOURCE</code>, <code>ARTIFACT_UNDER_AUDIT</code>, <code>TASK</code>, <code>CHECKLIST</code>, <code>CONSTRAINTS</code>, <code>OUTPUT_FORMAT</code></p>
+  <p>Section order: 1 Role · 2 Context · 3 Authoritative Source · 4 Artifact Under Audit · 5 Task · 6 Audit Checklist · 7 Constraints · 8 Output Format · 9 Before You Answer</p>
+  <p>Section 8 (generation) and section 9 (audit) are the closing self-checks, written into the skeleton itself and identical for every stage of that kind.</p>
+</section>
+
+<!-- 13 -->
+<section id="s13">
+  <div class="sec-head"><span class="sec-n">13</span><h2>Extending the pipeline</h2></div>
+
+  <h3>Adding a stage</h3>
+  <ol class="steps">
+    <li><div><h5>Create the folder</h5><p><code>framework/stages/07_whatever/</code></p></div></li>
+    <li><div><h5>Write a <code>stage.json</code></h5><p>Unique <code>key</code> and <code>code</code>, naming a skeleton and filling every slot that skeleton requires.</p></div></li>
+    <li><div><h5>Add the module files</h5><p><code>task.md</code>, <code>output.md</code>, and either <code>constraints.md</code> or <code>checklist.md</code>.</p></div></li>
+    <li><div><h5>Register it</h5><p>Add <code>"07_whatever"</code> to the <code>stages</code> array in <code>pipeline.json</code>, in the position you want it to run.</p></div></li>
+    <li><div><h5>Confirm</h5><p><code>python3 run.py list</code>, then build.</p></div></li>
+  </ol>
+  <p><code>run.py</code> reads stages as data and needs no changes. If you forget a slot, the build fails with the exact token and file to fix.</p>
+
+  <h3>Adding a shared module</h3>
+  <p>Drop a <code>.md</code> file into <code>framework/shared/</code>, then reference it as <code>@shared/yourfile.md</code> from any slot list in any <code>stage.json</code>. Remember the concatenation order is the order you list it in.</p>
+
+  <h3>Adding a per-requirement file</h3>
+  <p>Add the file to <code>requirements/_TEMPLATE/</code> so new requirements get it, then reference it as <code>@subject/yourfile.md</code> in the stages that need it. <strong>Mark it optional with a trailing <code>?</code></strong> unless you are prepared to add it to every existing requirement folder too — otherwise every older requirement stops building.</p>
+
+  <h3>Adding a new skeleton</h3>
+  <p>Write it into <code>framework/skeletons/</code>, using <code>{{UPPERCASE}}</code> tokens for its slots. Any stage naming it must define every token it uses. The seven built-in tokens are always available and never need declaring.</p>
+
+  <h3>Removing or reordering stages</h3>
+  <p>Edit the <code>stages</code> array in <code>pipeline.json</code>. Removing a stage that another stage references via <code>@artifact/</code> or <code>gated_on</code> will not error at load time, but the referencing stage will find an empty artifact folder and emit the "NOT YET ATTACHED" block — so clean up those references too.</p>
+</section>
+
+<!-- 14 -->
+<section id="s14">
+  <div class="sec-head"><span class="sec-n">14</span><h2>Troubleshooting — every message the tool can print</h2></div>
+
+  <h3>Errors <span class="chip fail">exit 1</span> — nothing is written</h3>
+  <div class="scroll"><table>
+    <thead><tr><th>Message</th><th>Cause</th><th>Fix</th></tr></thead>
+    <tbody>
+      <tr><td class="wrapcode"><code>Unknown stage 'x'. Known stages: …</code></td><td>Typo, or the stage is not in <code>pipeline.json</code>.</td><td>Use a key, directory name, or code from <code>run.py list</code>.</td></tr>
+      <tr><td class="wrapcode"><code>No requirement folder 'x'. Available: …</code></td><td>Slug typo, or the folder was never created.</td><td><code>run.py new x</code>, or use a listed slug.</td></tr>
+      <tr><td class="wrapcode"><code>Missing requirements/x/subject.json</code></td><td>The folder exists but is not a valid requirement.</td><td>Copy <code>subject.json</code> from <code>_TEMPLATE/</code> and fill in <code>seq</code>, <code>slug</code>, <code>title</code>.</td></tr>
+      <tr><td class="wrapcode"><code>pipeline.json lists 'x' but …/stage.json does not exist</code></td><td><code>pipeline.json</code> names a folder that has no <code>stage.json</code>.</td><td>Create the <code>stage.json</code>, or remove the entry.</td></tr>
+      <tr><td class="wrapcode"><code>Stage 'x' names skeleton y.md, which does not exist</code></td><td><code>skeleton</code> field typo.</td><td>Match a filename in <code>framework/skeletons/</code>.</td></tr>
+      <tr><td class="wrapcode"><code>Stage 'x' references 'y' but &lt;path&gt; does not exist.</code></td><td>A slot lists a module that is not there.</td><td>Create the file, or append <code>?</code> to the entry to make it optional.</td></tr>
+      <tr><td class="wrapcode"><code>Skeleton y.md needs slots [...] which stage 'x' does not define.</code></td><td>The skeleton has a token with no slot behind it.</td><td>Add those keys to <code>slots</code> in that stage's <code>stage.json</code>.</td></tr>
+      <tr><td class="wrapcode"><code>requirements/x already exists</code></td><td><code>run.py new</code> on an existing slug.</td><td>Pick another slug, or delete the folder first if you really mean to start over.</td></tr>
+      <tr><td class="wrapcode"><code>--from &lt;file&gt; does not exist</code></td><td>Bad path on <code>run.py new</code>.</td><td>Check the path.</td></tr>
+      <tr><td class="wrapcode"><code>build needs a stage name, or --all</code></td><td><code>run.py build &lt;slug&gt;</code> with no stage.</td><td>Add a stage name or <code>--all</code>.</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>Warnings <span class="chip warn">build still succeeds</span></h3>
+  <div class="scroll"><table>
+    <thead><tr><th>Message</th><th>Meaning</th><th>What to do</th></tr></thead>
+    <tbody>
+      <tr><td class="wrapcode"><code>warning: requirements/x/context.md is still the unedited template.</code></td><td>The file still contains <code>TEMPLATE:UNFILLED</code>.</td><td>Fill it in and delete the comment block. The prompt is being built from boilerplate until you do.</td></tr>
+      <tr><td class="wrapcode"><code>warning: &lt;stage&gt; normally follows a signed-off '&lt;gate&gt;'; no verdict.json found there yet.</code></td><td>The upstream audit has not been run, or its verdict was never saved.</td><td>Run the audit and save <code>verdict.json</code>, then rebuild. Harmless if you are only previewing.</td></tr>
+      <tr><td class="wrapcode"><code>warning: upstream audit '&lt;gate&gt;' recorded verdict FAIL.</code></td><td>An independent audit rejected the artifact this stage builds on.</td><td>Fix the upstream artifact, re-audit, save the new verdict, rebuild.</td></tr>
+      <tr><td class="wrapcode"><code>note: stage 'x' defines unused slots [...]</code></td><td><code>stage.json</code> defines a slot the skeleton never uses.</td><td>Remove the slot, or add the token to the skeleton. Harmless either way.</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>Symptoms without a message</h3>
+  <div class="scroll"><table>
+    <thead><tr><th>Symptom</th><th>Cause</th><th>Fix</th></tr></thead>
+    <tbody>
+      <tr><td>An audit prompt's section 4 says "NOT YET ATTACHED"</td><td>You built the audit before saving the upstream artifact, or saved it into the wrong folder.</td><td>Save into <code>artifacts/&lt;slug&gt;/&lt;upstream key&gt;/</code> — the <strong>key</strong>, not the numbered directory name — then rebuild.</td></tr>
+      <tr><td>The audit says it cannot read the artifact and returns <span class="chip blocked">BLOCKED</span></td><td>Only the <code>.xlsx</code> was saved, and you did not attach it.</td><td>Save the <code>.md</code> mirror as well, then rebuild. That is what makes the artifact travel inside the prompt.</td></tr>
+      <tr><td>The model produces test cases at the scenario stage</td><td>You pasted the wrong prompt, or the conversation carried context from an earlier stage.</td><td>Fresh conversation, correct prompt file.</td></tr>
+      <tr><td>A prompt shows <code>&lt;feature&gt;</code> and <code>&lt;system&gt;</code> placeholders in section 2</td><td><code>context.md</code> was never filled in.</td><td>Fill it in and rebuild — you should also have seen the template warning.</td></tr>
+      <tr><td><code>status</code> shows <code>UNREADABLE</code> in the verdict column</td><td><code>verdict.json</code> exists but is not valid JSON.</td><td>Open it and fix the syntax — most often a stray Markdown code fence copied along with the JSON.</td></tr>
+      <tr><td>Your edit to a built prompt vanished</td><td><code>build/</code> is regenerated on every build.</td><td>Make the change in the module under <code>framework/</code>, then rebuild.</td></tr>
+      <tr><td>Every requirement suddenly builds differently</td><td>Something in <code>framework/shared/</code> or a skeleton changed.</td><td>Intended leverage — but check the diff before you keep it.</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<!-- 15 -->
+<section id="s15">
+  <div class="sec-head"><span class="sec-n">15</span><h2>Gotchas worth knowing before they bite</h2></div>
+  <ul>
+    <li><strong>The artifact folder is named by the stage <code>key</code>, not the numbered directory.</strong> It is <code>artifacts/&lt;slug&gt;/requirement_analysis/</code>, not <code>artifacts/&lt;slug&gt;/01_requirement_analysis/</code>. <code>run.py build</code> creates the right folder for you — save into the one that is already there.</li>
+    <li><strong><code>build --all</code> on a fresh requirement is a preview, not a plan.</strong> Stages 02–06 will contain "NOT YET ATTACHED" placeholders. Rebuild each stage when you are actually ready to run it.</li>
+    <li><strong>Gating warns; it does not block.</strong> Nothing stops you pasting a stage built on a <code>FAIL</code>. The discipline is yours to keep.</li>
+    <li><strong>HTML comments are stripped from artifacts too.</strong> If you annotate a saved <code>.md</code> artifact with <code>&lt;!-- ... --&gt;</code>, the audit will never see the annotation.</li>
+    <li><strong><code>verdict.json</code> gets inlined into downstream prompts.</strong> That is intended — it is how a generation stage learns which upstream rows are blocked — but it does mean anything you write in that file is read by the model.</li>
+    <li><strong>Rebuild after every framework edit.</strong> Prompts in <code>build/</code> are snapshots. They do not update themselves.</li>
+    <li><strong><code>seq</code> is baked into every prompt ID.</strong> Changing it mid-flight desynchronises the IDs already written into your artifacts. Set it once.</li>
+    <li><strong>Slug characters matter.</strong> The slug becomes a folder name in three places. Lowercase, underscores, no spaces.</li>
+    <li><strong>A fresh conversation per stage.</strong> Every prompt is self-contained and carries its own upstream input. Reusing a conversation reintroduces exactly the cross-contamination the pipeline exists to prevent.</li>
+    <li><strong><code>--from</code> only seeds <code>source.md</code>.</strong> It does not fill in <code>context.md</code> or <code>constraints_specific.md</code>, which is why you will still see template warnings after a <code>new --from</code>.</li>
+  </ul>
+</section>
+
+<!-- 16 -->
+<section id="s16">
+  <div class="sec-head"><span class="sec-n">16</span><h2>FAQ</h2></div>
+
+  <h4>Does this call an AI model?</h4>
+  <p>No. <code>run.py</code> assembles text files. You do the pasting. There is no API key, no network access, and no dependency to install.</p>
+
+  <h4>Can I automate the paste step?</h4>
+  <p>Nothing stops you feeding <code>build/&lt;slug&gt;/&lt;stage&gt;.prompt.md</code> to an API and writing the response into the artifact folder. The pipeline is deliberately agnostic about how the prompt gets run — it only cares that the artifact lands in the right folder in a readable format.</p>
+
+  <h4>Do I have to run all six stages?</h4>
+  <p>No, but each stage's value depends on the one before it. Skipping an audit means the next stage builds on unreviewed work — which is the specific failure the design exists to prevent.</p>
+
+  <h4>What if the requirement changes mid-flight?</h4>
+  <p>Update <code>source.md</code> and re-run from stage 01. Everything downstream traces to the source, so a source change invalidates the chain. Your old artifacts stay on disk; move or delete them so the rebuild does not inline stale content.</p>
+
+  <h4>Can two people work on different requirements at once?</h4>
+  <p>Yes. Requirements are fully isolated — separate folders under <code>requirements/</code>, <code>build/</code>, and <code>artifacts/</code>. They only collide if both edit <code>framework/</code>.</p>
+
+  <h4>Can I run several requirements through the same framework?</h4>
+  <p>That is the design. <code>run.py list</code> shows them all, and each gets its own <code>seq</code> and therefore its own prompt IDs.</p>
+
+  <h4>Why does the audit re-derive the coverage matrix instead of checking the one it was given?</h4>
+  <p>Because a coverage matrix that overstates coverage is invisible to a check that trusts it. Stages 04 and 06 both explicitly rebuild the chain independently and report mismatches; an overstated <code>COMPLETE</code> is a critical finding.</p>
+
+  <h4>What if the source really is vague?</h4>
+  <p>Then the correct deliverable records the vagueness — as an ambiguity, a gap, a blocked scenario, or a placeholder — rather than resolving it. An artifact that faithfully reflects a vague source is <em>passing</em>. Vagueness in the source is a finding against the source, never a licence to mark the artifact wrong.</p>
+
+  <h4>Can I delete <code>build/</code>?</h4>
+  <p>Yes, any time. It regenerates. Never delete <code>artifacts/</code> — that is the work product, and it is also the input to every audit.</p>
+
+  <h4>Where do I change the output tables?</h4>
+  <p><code>framework/stages/&lt;stage&gt;/output.md</code>. Remember it applies to every requirement.</p>
+
+  <h4>Why is <code>constraints_specific.md</code> optional?</h4>
+  <p>So the pipeline runs on day one without you having to enumerate the domain's traps first. It is optional, not unimportant — filling it in is what makes the audits sharp, because it names the specific traps rather than relying on the generic rule.</p>
+</section>
+
+<!-- 17 -->
+<section id="s17">
+  <div class="sec-head"><span class="sec-n">17</span><h2>Glossary</h2></div>
+  <div class="scroll"><table>
+    <thead><tr><th>Term</th><th>Meaning</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Artifact</strong></td><td>A deliverable produced by a stage and saved under <code>artifacts/&lt;slug&gt;/&lt;key&gt;/</code>. The real work product, and the input to the next stage.</td></tr>
+      <tr><td><strong>Audit stage</strong></td><td>A stage that reviews an artifact against the source and a checklist, records findings and a verdict, and never fixes anything.</td></tr>
+      <tr><td><strong>Blocked</strong></td><td>An item that cannot proceed until a named <code>GAP-nn</code> is closed. Also a verdict meaning the artifact never arrived.</td></tr>
+      <tr><td><strong>Gate / <code>gated_on</code></strong></td><td>A declaration that a stage normally follows a signed-off audit. Checked at build time; produces a warning, not a block.</td></tr>
+      <tr><td><strong>Generation stage</strong></td><td>A stage that produces a deliverable.</td></tr>
+      <tr><td><strong>Module</strong></td><td>One small Markdown file under <code>framework/</code> that fills part of a slot.</td></tr>
+      <tr><td><strong>Placeholder</strong></td><td>A value the source does not supply, written <code>&lt;PLACEHOLDER: description&gt;</code> so it can never be mistaken for an agreed requirement.</td></tr>
+      <tr><td><strong>Prompt ID</strong></td><td><code>&lt;code&gt;-&lt;seq&gt;</code>, e.g. <code>RA-01</code>. Unique per stage per requirement.</td></tr>
+      <tr><td><strong><code>seq</code></strong></td><td>The two-digit number identifying a requirement. Assigned automatically; becomes the numeric half of every prompt ID.</td></tr>
+      <tr><td><strong>Skeleton</strong></td><td>A template defining the section order of a prompt, with <code>{{TOKEN}}</code> slots.</td></tr>
+      <tr><td><strong>Slot</strong></td><td>A named hole in a skeleton, filled by an ordered list of modules declared in <code>stage.json</code>.</td></tr>
+      <tr><td><strong>Slug</strong></td><td>The folder name for a requirement, used identically under <code>requirements/</code>, <code>build/</code>, and <code>artifacts/</code>.</td></tr>
+      <tr><td><strong>Source</strong></td><td>The verbatim requirement text in <code>source.md</code>. The only ground truth in the entire pipeline.</td></tr>
+      <tr><td><strong>Stage key</strong></td><td>The stable identifier for a stage, and the name of its artifact folder.</td></tr>
+      <tr><td><strong>Verdict</strong></td><td><code>PASS</code>, <code>PASS_WITH_FINDINGS</code>, <code>FAIL</code>, or <code>BLOCKED</code>, derived mechanically from finding severities.</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<!-- cheat -->
+<section id="cheat">
+  <div class="sec-head"><span class="sec-n">＋</span><h2>One-page cheat sheet</h2></div>
+<pre><code># See everything
+python3 run.py list
+
+# Start a requirement
+python3 run.py new &lt;slug&gt; --from ./raw_requirement.md --title "Human Name"
+
+# Fill in, then delete the TEMPLATE:UNFILLED comment from each:
+#   requirements/&lt;slug&gt;/source.md                 (verbatim, do not improve)
+#   requirements/&lt;slug&gt;/context.md                (framing only, no requirements)
+#   requirements/&lt;slug&gt;/constraints_specific.md   (this domain's traps)
+
+# For each stage in order: build → paste → save → next
+python3 run.py build &lt;slug&gt; requirement_analysis   # → save .xlsx + .md
+python3 run.py build &lt;slug&gt; requirement_audit      # → save .xlsx + .md + verdict.json
+python3 run.py build &lt;slug&gt; test_scenarios         # → save .xlsx + .md
+python3 run.py build &lt;slug&gt; scenario_audit         # → save .xlsx + .md + verdict.json
+python3 run.py build &lt;slug&gt; test_cases             # → save .xlsx + .md
+python3 run.py build &lt;slug&gt; testcase_audit         # → save .xlsx + .md + verdict.json
+
+# Where am I?
+python3 run.py status &lt;slug&gt;</code></pre>
+  <div class="note key"><span class="note-label">Remember</span>
+    <p>Save into <code>artifacts/&lt;slug&gt;/&lt;stage_key&gt;/</code>. Both formats. Always.</p>
+    <p>On <span class="chip fail">FAIL</span>: fix the artifact, re-audit, save the new verdict, then continue.</p>
+  </div>
+</section>
+
+<p class="footer">Identical content is available as <code>DOCUMENTATION.md</code> in the repository root.</p>
+
+</main>
+</div>
+
+<script>
+(function () {
+  var links = Array.prototype.slice.call(document.querySelectorAll('.nav a[href^="#"]'));
+  var map = {};
+  links.forEach(function (a) { map[a.getAttribute('href').slice(1)] = a; });
+  var targets = Object.keys(map)
+    .map(function (id) { return document.getElementById(id); })
+    .filter(Boolean);
+
+  function mark(id) {
+    links.forEach(function (a) { a.classList.remove('on'); });
+    if (map[id]) { map[id].classList.add('on'); }
+  }
+
+  if ('IntersectionObserver' in window) {
+    var visible = {};
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) { visible[e.target.id] = e.isIntersecting; });
+      for (var i = 0; i < targets.length; i++) {
+        if (visible[targets[i].id]) { mark(targets[i].id); return; }
+      }
+    }, { rootMargin: '-8% 0px -70% 0px', threshold: 0 });
+    targets.forEach(function (t) { io.observe(t); });
+  }
+
+  // On narrow screens the contents list starts collapsed and closes after a jump.
+  var det = document.querySelector('.nav details');
+  function sync() {
+    if (!det) { return; }
+    det.open = window.matchMedia('(min-width: 1080px)').matches;
+  }
+  sync();
+  window.addEventListener('resize', sync);
+  links.forEach(function (a) {
+    a.addEventListener('click', function () {
+      if (det && !window.matchMedia('(min-width: 1080px)').matches) { det.open = false; }
+    });
+  });
+})();
+</script>
